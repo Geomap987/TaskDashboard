@@ -65,13 +65,12 @@ Do not add archives, search, filtering, multiple boards, multiple users, activit
 
 - Use the user-facing product name `Family Board`.
 - Use family-oriented language throughout the interface. Prefer `task` over `card` and avoid project-management terms such as backlog, workspace, metrics, and review.
-- Use `Our family tasks` as the page label, `What are we doing today?` as the main heading, and `See what needs doing and help each other finish.` as the supporting text.
+- Use `Our family tasks` as the page label and `One step at a time!` as the main heading. Do not add supporting text beneath the heading.
 - Use familiar action labels such as `Add task`, `Edit task`, `Move task`, `Keep task`, and `Delete task` instead of relying on icon-only controls.
 - Make the interface warm, calm, and friendly to children while remaining useful and visually appealing to adults.
 - Optimize the primary experience for desktop while keeping the app fully usable on mobile devices.
 - Use clear, simple language, readable type, generous spacing, and large controls. Aim for touch targets of at least 44 by 44 CSS pixels for primary controls.
 - Keep drag and drop usable with mouse, keyboard, and touch, and provide the `Move task` control as an accessible alternative.
-- Use short status feedback such as `Moved to Done` after important actions.
 - Pair column colors with visible text labels and simple line icons so meaning never depends on color alone.
 - Prefer restrained rounded shapes and subtle feedback over dense controls or decorative complexity.
 - Do not add points, leaderboards, confetti, noisy animation, or other gamification.

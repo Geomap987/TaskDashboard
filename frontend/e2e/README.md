@@ -13,17 +13,17 @@ standard test run.
 
 The tests in `board.spec.ts` verify that:
 
-1. The initial board displays one board, exactly five populated columns, nine
-   cards, and an Add Card button for every column.
-2. Submitting a new card without a title shows a validation error, while a
-   valid title and optional details create the card in the selected column.
-3. An existing card's title and details can be edited.
-4. Canceling a deletion keeps the card, while confirming the deletion removes
-   it and updates the total card count.
+1. The initial family board displays exactly four populated columns, eight
+   tasks, and an Add Task button for every column.
+2. Submitting a new task without a title shows a validation error, while a
+   valid title and optional details create the task in the selected column.
+3. An existing task's title and details can be edited.
+4. Canceling a deletion keeps the task, while confirming the deletion removes
+   it and updates the total task count.
 5. A column can be renamed inline, while empty and duplicate names are
    rejected.
-6. A card can be dragged from one column to another with mouse input.
-7. Hovering a dragged card over populated areas highlights all five columns,
+6. A task can be moved with the Move Task control or dragged to another column.
+7. Hovering a dragged task over populated areas highlights all four columns,
    with each highlight matching that column's accent color.
 8. Refreshing the page restores the original dummy data and removes changes
    made during the session.
@@ -32,11 +32,12 @@ The tests in `board.spec.ts` verify that:
 
 The test in `mobile.spec.ts` uses Pixel 7 emulation and verifies that:
 
-- All five columns remain available on a mobile viewport.
-- Card actions remain visible and usable.
-- A card can be created with touch-style tap interactions.
+- All four columns remain available on a mobile viewport.
+- Task actions remain visible, labeled, and usable.
+- A task can be created with touch-style tap interactions.
 - The board scrolls horizontally.
 - Drag handles use the touch-action setting required for touch dragging.
+- Primary task controls meet the intended minimum touch-target height.
 
 The mobile test checks the touch drag configuration but does not simulate a
 complete touch drag between columns. Cross-column dragging is exercised by the

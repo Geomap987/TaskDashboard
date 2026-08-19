@@ -21,39 +21,49 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
+  ArrowRight,
   Check,
+  CircleCheckBig,
   CirclePlus,
+  ClipboardList,
+  Eye,
   GripVertical,
-  LayoutDashboard,
+  House,
   Pencil,
+  PlayCircle,
   Plus,
   Trash2,
   X,
 } from 'lucide-react'
 import {
-  CARD_DETAILS_MAX_LENGTH,
-  CARD_TITLE_MAX_LENGTH,
   COLUMN_NAME_MAX_LENGTH,
-  createCard,
+  TASK_DETAILS_MAX_LENGTH,
+  TASK_TITLE_MAX_LENGTH,
+  createTask,
   initialColumns,
-  moveCard,
-  type BoardCard,
+  moveTask,
   type BoardColumn,
+  type BoardTask,
 } from './board'
 import './App.css'
 
-type CardDialogState =
+type TaskDialogState =
   | { mode: 'add'; columnId: string }
-  | { mode: 'edit'; columnId: string; card: BoardCard }
+  | { mode: 'edit'; columnId: string; task: BoardTask }
+
+interface SelectedTask {
+  columnId: string
+  task: BoardTask
+}
+
+const columnIcons = [ClipboardList, PlayCircle, Eye, CircleCheckBig]
 
 function App() {
   const [columns, setColumns] = useState<BoardColumn[]>(initialColumns)
-  const [activeCard, setActiveCard] = useState<BoardCard | null>(null)
-  const [cardDialog, setCardDialog] = useState<CardDialogState | null>(null)
-  const [cardToDelete, setCardToDelete] = useState<{
-    columnId: string
-    card: BoardCard
-  } | null>(null)
+  const [activeTask, setActiveTask] = useState<BoardTask | null>(null)
+  const [taskDialog, setTaskDialog] = useState<TaskDialogState | null>(null)
+  const [taskToDelete, setTaskToDelete] = useState<SelectedTask | null>(null)
+  const [taskToMove, setTaskToMove] = useState<SelectedTask | null>(null)
   const dragStartColumns = useRef<BoardColumn[] | null>(null)
 
   const sensors = useSensors(
@@ -64,35 +74,35 @@ function App() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
 
-  const totalCards = useMemo(
-    () => columns.reduce((total, column) => total + column.cards.length, 0),
+  const totalTasks = useMemo(
+    () => columns.reduce((total, column) => total + column.tasks.length, 0),
     [columns],
   )
 
   function handleDragStart(event: DragStartEvent) {
-    const card = columns
-      .flatMap((column) => column.cards)
+    const task = columns
+      .flatMap((column) => column.tasks)
       .find((item) => item.id === event.active.id)
 
     dragStartColumns.current = columns
-    setActiveCard(card ?? null)
+    setActiveTask(task ?? null)
   }
 
   function handleDragEnd(event: DragEndEvent) {
-    setActiveCard(null)
+    setActiveTask(null)
     dragStartColumns.current = null
 
     if (!event.over) return
 
     setColumns((current) =>
-      moveCard(current, String(event.active.id), String(event.over?.id)),
+      moveTask(current, String(event.active.id), String(event.over?.id)),
     )
   }
 
   function handleDragCancel(_event: DragCancelEvent) {
     if (dragStartColumns.current) setColumns(dragStartColumns.current)
     dragStartColumns.current = null
-    setActiveCard(null)
+    setActiveTask(null)
   }
 
   function handleRenameColumn(columnId: string, nextTitle: string) {
@@ -103,77 +113,77 @@ function App() {
     )
   }
 
-  function handleSaveCard(title: string, details: string) {
-    if (!cardDialog) return
+  function handleSaveTask(title: string, details: string) {
+    if (!taskDialog) return
 
     setColumns((current) =>
       current.map((column) => {
-        if (column.id !== cardDialog.columnId) return column
+        if (column.id !== taskDialog.columnId) return column
 
-        if (cardDialog.mode === 'add') {
-          return { ...column, cards: [...column.cards, createCard(title, details)] }
+        if (taskDialog.mode === 'add') {
+          return { ...column, tasks: [...column.tasks, createTask(title, details)] }
         }
 
         return {
           ...column,
-          cards: column.cards.map((card) =>
-            card.id === cardDialog.card.id ? { ...card, title, details } : card,
+          tasks: column.tasks.map((task) =>
+            task.id === taskDialog.task.id ? { ...task, title, details } : task,
           ),
         }
       }),
     )
-    setCardDialog(null)
+    setTaskDialog(null)
   }
 
-  function handleDeleteCard() {
-    if (!cardToDelete) return
+  function handleDeleteTask() {
+    if (!taskToDelete) return
 
     setColumns((current) =>
       current.map((column) =>
-        column.id === cardToDelete.columnId
+        column.id === taskToDelete.columnId
           ? {
               ...column,
-              cards: column.cards.filter(
-                (card) => card.id !== cardToDelete.card.id,
+              tasks: column.tasks.filter(
+                (task) => task.id !== taskToDelete.task.id,
               ),
             }
           : column,
       ),
     )
-    setCardToDelete(null)
+    setTaskToDelete(null)
+  }
+
+  function handleMoveTask(targetColumnId: string) {
+    if (!taskToMove || targetColumnId === taskToMove.columnId) return
+
+    setColumns((current) => moveTask(current, taskToMove.task.id, targetColumnId))
+    setTaskToMove(null)
   }
 
   return (
     <div className="app-shell">
       <header className="topbar">
-        <a className="brand" href="#main-content" aria-label="TaskDashboard home">
+        <a className="brand" href="#main-content" aria-label="Family Board home">
           <span className="brand-mark" aria-hidden="true">
-            <LayoutDashboard size={18} strokeWidth={2.4} />
+            <House size={20} strokeWidth={2.3} />
           </span>
-          <span>TaskDashboard</span>
+          <span>Family Board</span>
         </a>
-        <div className="workspace-chip">
-          <span className="status-dot" aria-hidden="true" />
-          Local workspace
-        </div>
       </header>
 
       <main id="main-content">
         <section className="page-heading" aria-labelledby="board-title">
           <div>
-            <p className="eyebrow">Project board</p>
-            <h1 id="board-title">Product launch</h1>
-            <p className="page-description">
-              Keep the team focused and move work forward.
-            </p>
+            <p className="eyebrow">Our family tasks</p>
+            <h1 id="board-title">One step at a time!</h1>
           </div>
-          <div className="board-summary" aria-label={`${totalCards} cards in total`}>
-            <span>{totalCards}</span>
-            <span>{totalCards === 1 ? 'card' : 'cards'}</span>
+          <div className="board-summary" aria-label={`${totalTasks} tasks in total`}>
+            <span>{totalTasks}</span>
+            <span>{totalTasks === 1 ? 'task' : 'tasks'}</span>
           </div>
         </section>
 
-        <div className="board-scroller" aria-label="Kanban board">
+        <div className="board-scroller" aria-label="Family task board">
           <DndContext
             sensors={sensors}
             collisionDetection={closestCorners}
@@ -189,39 +199,52 @@ function App() {
                   columnIndex={index}
                   allColumnNames={columns.map((item) => item.title)}
                   onRename={(title) => handleRenameColumn(column.id, title)}
-                  onAddCard={() =>
-                    setCardDialog({ mode: 'add', columnId: column.id })
+                  onAddTask={() =>
+                    setTaskDialog({ mode: 'add', columnId: column.id })
                   }
-                  onEditCard={(card) =>
-                    setCardDialog({ mode: 'edit', columnId: column.id, card })
+                  onMoveTask={(task) =>
+                    setTaskToMove({ columnId: column.id, task })
                   }
-                  onDeleteCard={(card) =>
-                    setCardToDelete({ columnId: column.id, card })
+                  onEditTask={(task) =>
+                    setTaskDialog({ mode: 'edit', columnId: column.id, task })
+                  }
+                  onDeleteTask={(task) =>
+                    setTaskToDelete({ columnId: column.id, task })
                   }
                 />
               ))}
             </div>
 
             <DragOverlay dropAnimation={null}>
-              {activeCard ? <CardPreview card={activeCard} /> : null}
+              {activeTask ? <TaskPreview task={activeTask} /> : null}
             </DragOverlay>
           </DndContext>
         </div>
       </main>
 
-      {cardDialog ? (
-        <CardDialog
-          state={cardDialog}
-          onClose={() => setCardDialog(null)}
-          onSave={handleSaveCard}
+      {taskDialog ? (
+        <TaskDialog
+          state={taskDialog}
+          onClose={() => setTaskDialog(null)}
+          onSave={handleSaveTask}
         />
       ) : null}
 
-      {cardToDelete ? (
+      {taskToMove ? (
+        <MoveTaskDialog
+          currentColumnId={taskToMove.columnId}
+          task={taskToMove.task}
+          columns={columns}
+          onClose={() => setTaskToMove(null)}
+          onMove={handleMoveTask}
+        />
+      ) : null}
+
+      {taskToDelete ? (
         <ConfirmDialog
-          cardTitle={cardToDelete.card.title}
-          onCancel={() => setCardToDelete(null)}
-          onConfirm={handleDeleteCard}
+          taskTitle={taskToDelete.task.title}
+          onCancel={() => setTaskToDelete(null)}
+          onConfirm={handleDeleteTask}
         />
       ) : null}
     </div>
@@ -233,9 +256,10 @@ interface KanbanColumnProps {
   columnIndex: number
   allColumnNames: string[]
   onRename: (title: string) => void
-  onAddCard: () => void
-  onEditCard: (card: BoardCard) => void
-  onDeleteCard: (card: BoardCard) => void
+  onAddTask: () => void
+  onMoveTask: (task: BoardTask) => void
+  onEditTask: (task: BoardTask) => void
+  onDeleteTask: (task: BoardTask) => void
 }
 
 function KanbanColumn({
@@ -243,16 +267,18 @@ function KanbanColumn({
   columnIndex,
   allColumnNames,
   onRename,
-  onAddCard,
-  onEditCard,
-  onDeleteCard,
+  onAddTask,
+  onMoveTask,
+  onEditTask,
+  onDeleteTask,
 }: KanbanColumnProps) {
   const { setNodeRef, isOver, over } = useDroppable({
     id: column.id,
     data: { type: 'column', columnId: column.id },
   })
   const isColumnOver =
-    isOver || column.cards.some((card) => card.id === over?.id)
+    isOver || column.tasks.some((task) => task.id === over?.id)
+  const ColumnIcon = columnIcons[columnIndex] ?? ClipboardList
 
   return (
     <section
@@ -264,40 +290,44 @@ function KanbanColumn({
     >
       <div className="column-accent" />
       <div className="column-header">
+        <span className="column-icon" aria-hidden="true">
+          <ColumnIcon size={18} strokeWidth={2.2} />
+        </span>
         <EditableColumnTitle
           id={`${column.id}-heading`}
           title={column.title}
           allColumnNames={allColumnNames}
           onSave={onRename}
         />
-        <span className="card-count" aria-label={`${column.cards.length} cards`}>
-          {column.cards.length}
+        <span className="task-count" aria-label={`${column.tasks.length} tasks`}>
+          {column.tasks.length}
         </span>
       </div>
 
       <SortableContext
-        items={column.cards.map((card) => card.id)}
+        items={column.tasks.map((task) => task.id)}
         strategy={verticalListSortingStrategy}
       >
-        <div className="card-list" data-column-id={column.id}>
-          {column.cards.length === 0 ? (
-            <div className="empty-column">Drop a card here</div>
+        <div className="task-list" data-column-id={column.id}>
+          {column.tasks.length === 0 ? (
+            <div className="empty-column">No tasks here yet</div>
           ) : null}
-          {column.cards.map((card) => (
-            <SortableCard
-              key={card.id}
-              card={card}
+          {column.tasks.map((task) => (
+            <SortableTask
+              key={task.id}
+              task={task}
               columnTitle={column.title}
-              onEdit={() => onEditCard(card)}
-              onDelete={() => onDeleteCard(card)}
+              onMove={() => onMoveTask(task)}
+              onEdit={() => onEditTask(task)}
+              onDelete={() => onDeleteTask(task)}
             />
           ))}
         </div>
       </SortableContext>
 
-      <button className="add-card-button" type="button" onClick={onAddCard}>
-        <Plus size={17} aria-hidden="true" />
-        Add card
+      <button className="add-task-button" type="button" onClick={onAddTask}>
+        <Plus size={18} aria-hidden="true" />
+        Add task
         <span className="sr-only"> to {column.title}</span>
       </button>
     </section>
@@ -359,7 +389,7 @@ function EditableColumnTitle({
         onClick={() => setIsEditing(true)}
       >
         <span id={id}>{title}</span>
-        <Pencil size={13} aria-hidden="true" />
+        <Pencil size={15} aria-hidden="true" />
       </button>
     )
   }
@@ -384,10 +414,10 @@ function EditableColumnTitle({
           }}
         />
         <button type="button" onClick={save} aria-label="Save column name">
-          <Check size={15} />
+          <Check size={17} />
         </button>
         <button type="button" onClick={cancel} aria-label="Cancel renaming">
-          <X size={15} />
+          <X size={17} />
         </button>
       </div>
       {error ? (
@@ -399,19 +429,21 @@ function EditableColumnTitle({
   )
 }
 
-interface SortableCardProps {
-  card: BoardCard
+interface SortableTaskProps {
+  task: BoardTask
   columnTitle: string
+  onMove: () => void
   onEdit: () => void
   onDelete: () => void
 }
 
-function SortableCard({
-  card,
+function SortableTask({
+  task,
   columnTitle,
+  onMove,
   onEdit,
   onDelete,
-}: SortableCardProps) {
+}: SortableTaskProps) {
   const {
     attributes,
     listeners,
@@ -419,68 +451,79 @@ function SortableCard({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: card.id, data: { type: 'card' } })
+  } = useSortable({ id: task.id, data: { type: 'task' } })
 
   return (
     <article
       ref={setNodeRef}
       className={`task-card${isDragging ? ' is-dragging' : ''}`}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      data-testid={`card-${card.id}`}
+      data-testid={task.id}
       data-column={columnTitle}
     >
-      <div className="card-topline">
+      <div className="task-topline">
         <button
           className="drag-handle"
           type="button"
-          aria-label={`Move ${card.title}`}
+          aria-label={`Drag ${task.title}`}
           {...attributes}
           {...listeners}
         >
-          <GripVertical size={17} aria-hidden="true" />
+          <GripVertical size={18} aria-hidden="true" />
+          <span>Drag</span>
         </button>
-        <div className="card-actions">
-          <button type="button" onClick={onEdit} aria-label={`Edit ${card.title}`}>
-            <Pencil size={15} aria-hidden="true" />
-          </button>
-          <button
-            className="delete-card-button"
-            type="button"
-            onClick={onDelete}
-            aria-label={`Delete ${card.title}`}
-          >
-            <Trash2 size={15} aria-hidden="true" />
-          </button>
-        </div>
       </div>
-      <h3>{card.title}</h3>
-      {card.details ? <p>{card.details}</p> : <p className="no-details">No details</p>}
+      <h3>{task.title}</h3>
+      {task.details ? (
+        <p>{task.details}</p>
+      ) : (
+        <p className="no-details">No extra details</p>
+      )}
+      <div className="task-actions">
+        <button type="button" onClick={onMove} aria-label={`Move ${task.title}`}>
+          <ArrowRight size={16} aria-hidden="true" />
+          Move
+        </button>
+        <button type="button" onClick={onEdit} aria-label={`Edit ${task.title}`}>
+          <Pencil size={15} aria-hidden="true" />
+          Edit
+        </button>
+        <button
+          className="delete-task-button"
+          type="button"
+          onClick={onDelete}
+          aria-label={`Delete ${task.title}`}
+        >
+          <Trash2 size={15} aria-hidden="true" />
+          Delete
+        </button>
+      </div>
     </article>
   )
 }
 
-function CardPreview({ card }: { card: BoardCard }) {
+function TaskPreview({ task }: { task: BoardTask }) {
   return (
-    <div className="task-card card-preview" aria-hidden="true">
-      <div className="card-topline">
-        <GripVertical size={17} />
+    <div className="task-card task-preview" aria-hidden="true">
+      <div className="task-topline">
+        <GripVertical size={18} />
       </div>
-      <h3>{card.title}</h3>
-      {card.details ? <p>{card.details}</p> : null}
+      <h3>{task.title}</h3>
+      {task.details ? <p>{task.details}</p> : null}
     </div>
   )
 }
 
-interface CardDialogProps {
-  state: CardDialogState
+interface TaskDialogProps {
+  state: TaskDialogState
   onClose: () => void
   onSave: (title: string, details: string) => void
 }
 
-function CardDialog({ state, onClose, onSave }: CardDialogProps) {
-  const [title, setTitle] = useState(state.mode === 'edit' ? state.card.title : '')
+function TaskDialog({ state, onClose, onSave }: TaskDialogProps) {
+  const [title, setTitle] = useState(state.mode === 'edit' ? state.task.title : '')
   const [details, setDetails] = useState(
-    state.mode === 'edit' ? state.card.details : '',
+    state.mode === 'edit' ? state.task.details : '',
   )
   const [titleError, setTitleError] = useState('')
   const titleInputRef = useRef<HTMLInputElement>(null)
@@ -503,36 +546,36 @@ function CardDialog({ state, onClose, onSave }: CardDialogProps) {
         className="dialog"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="card-dialog-title"
+        aria-labelledby="task-dialog-title"
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="dialog-header">
           <div>
             <span className="dialog-icon" aria-hidden="true">
-              {state.mode === 'add' ? <CirclePlus size={18} /> : <Pencil size={18} />}
+              {state.mode === 'add' ? <CirclePlus size={20} /> : <Pencil size={19} />}
             </span>
             <div>
-              <p className="eyebrow">Card details</p>
-              <h2 id="card-dialog-title">
-                {state.mode === 'add' ? 'Create a card' : 'Edit card'}
+              <p className="eyebrow">Task details</p>
+              <h2 id="task-dialog-title">
+                {state.mode === 'add' ? 'Add a task' : 'Edit task'}
               </h2>
             </div>
           </div>
           <button className="icon-button" type="button" onClick={onClose} aria-label="Close">
-            <X size={19} />
+            <X size={20} />
           </button>
         </div>
 
         <form onSubmit={submit} noValidate>
-          <label htmlFor="card-title">Title</label>
+          <label htmlFor="task-title">What needs doing?</label>
           <input
             ref={titleInputRef}
-            id="card-title"
+            id="task-title"
             autoFocus
-            maxLength={CARD_TITLE_MAX_LENGTH}
+            maxLength={TASK_TITLE_MAX_LENGTH}
             value={title}
             aria-invalid={Boolean(titleError)}
-            aria-describedby={titleError ? 'card-title-error' : 'card-title-hint'}
+            aria-describedby={titleError ? 'task-title-error' : 'task-title-hint'}
             onChange={(event) => {
               setTitle(event.target.value)
               setTitleError('')
@@ -540,27 +583,27 @@ function CardDialog({ state, onClose, onSave }: CardDialogProps) {
           />
           <div className="field-meta">
             {titleError ? (
-              <span className="field-error" id="card-title-error" role="alert">
+              <span className="field-error" id="task-title-error" role="alert">
                 {titleError}
               </span>
             ) : (
-              <span id="card-title-hint">Required</span>
+              <span id="task-title-hint">Required</span>
             )}
-            <span>{title.length}/{CARD_TITLE_MAX_LENGTH}</span>
+            <span>{title.length}/{TASK_TITLE_MAX_LENGTH}</span>
           </div>
 
-          <label htmlFor="card-details">Details</label>
+          <label htmlFor="task-details">Helpful details</label>
           <textarea
-            id="card-details"
-            maxLength={CARD_DETAILS_MAX_LENGTH}
+            id="task-details"
+            maxLength={TASK_DETAILS_MAX_LENGTH}
             rows={5}
             value={details}
-            placeholder="Add context, next steps, or notes"
+            placeholder="Add a helpful reminder or a few simple steps"
             onChange={(event) => setDetails(event.target.value)}
           />
           <div className="field-meta details-meta">
             <span>Optional</span>
-            <span>{details.length}/{CARD_DETAILS_MAX_LENGTH}</span>
+            <span>{details.length}/{TASK_DETAILS_MAX_LENGTH}</span>
           </div>
 
           <div className="dialog-actions">
@@ -568,7 +611,82 @@ function CardDialog({ state, onClose, onSave }: CardDialogProps) {
               Cancel
             </button>
             <button className="primary-button" type="submit">
-              {state.mode === 'add' ? 'Create card' : 'Save changes'}
+              {state.mode === 'add' ? 'Add task' : 'Save changes'}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  )
+}
+
+interface MoveTaskDialogProps {
+  currentColumnId: string
+  task: BoardTask
+  columns: BoardColumn[]
+  onClose: () => void
+  onMove: (columnId: string) => void
+}
+
+function MoveTaskDialog({
+  currentColumnId,
+  task,
+  columns,
+  onClose,
+  onMove,
+}: MoveTaskDialogProps) {
+  const availableColumns = columns.filter((column) => column.id !== currentColumnId)
+  const [targetColumnId, setTargetColumnId] = useState(availableColumns[0]?.id ?? '')
+
+  function submit(event: React.FormEvent) {
+    event.preventDefault()
+    if (targetColumnId) onMove(targetColumnId)
+  }
+
+  return (
+    <div className="dialog-backdrop" onMouseDown={onClose}>
+      <section
+        className="dialog move-task-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="move-task-dialog-title"
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <div className="dialog-header">
+          <div>
+            <span className="dialog-icon" aria-hidden="true">
+              <ArrowRight size={20} />
+            </span>
+            <div>
+              <p className="eyebrow">Choose a new place</p>
+              <h2 id="move-task-dialog-title">Move task</h2>
+            </div>
+          </div>
+          <button className="icon-button" type="button" onClick={onClose} aria-label="Close">
+            <X size={20} />
+          </button>
+        </div>
+
+        <p className="move-task-name">Where should <strong>{task.title}</strong> go?</p>
+        <form onSubmit={submit}>
+          <label htmlFor="target-column">New column</label>
+          <select
+            id="target-column"
+            value={targetColumnId}
+            onChange={(event) => setTargetColumnId(event.target.value)}
+          >
+            {availableColumns.map((column) => (
+              <option key={column.id} value={column.id}>
+                {column.title}
+              </option>
+            ))}
+          </select>
+          <div className="dialog-actions">
+            <button className="secondary-button" type="button" onClick={onClose}>
+              Cancel
+            </button>
+            <button className="primary-button" type="submit">
+              Move task
             </button>
           </div>
         </form>
@@ -578,12 +696,12 @@ function CardDialog({ state, onClose, onSave }: CardDialogProps) {
 }
 
 interface ConfirmDialogProps {
-  cardTitle: string
+  taskTitle: string
   onCancel: () => void
   onConfirm: () => void
 }
 
-function ConfirmDialog({ cardTitle, onCancel, onConfirm }: ConfirmDialogProps) {
+function ConfirmDialog({ taskTitle, onCancel, onConfirm }: ConfirmDialogProps) {
   return (
     <div className="dialog-backdrop" onMouseDown={onCancel}>
       <section
@@ -595,19 +713,19 @@ function ConfirmDialog({ cardTitle, onCancel, onConfirm }: ConfirmDialogProps) {
         onMouseDown={(event) => event.stopPropagation()}
       >
         <span className="danger-icon" aria-hidden="true">
-          <Trash2 size={21} />
+          <Trash2 size={22} />
         </span>
-        <h2 id="confirm-dialog-title">Delete this card?</h2>
+        <h2 id="confirm-dialog-title">Delete this task?</h2>
         <p id="confirm-dialog-description">
-          <strong>{cardTitle}</strong> will be removed from the board. This action cannot be
+          <strong>{taskTitle}</strong> will be removed from the family board. This cannot be
           undone.
         </p>
         <div className="dialog-actions">
           <button className="secondary-button" type="button" onClick={onCancel} autoFocus>
-            Keep card
+            Keep task
           </button>
           <button className="danger-button" type="button" onClick={onConfirm}>
-            Delete card
+            Delete task
           </button>
         </div>
       </section>

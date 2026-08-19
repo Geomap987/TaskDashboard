@@ -4,57 +4,82 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
 })
 
-test('loads one board with five populated columns', async ({ page }) => {
-  await expect(page.getByRole('heading', { name: 'Product launch' })).toBeVisible()
-  await expect(page.locator('.kanban-column')).toHaveCount(5)
-  await expect(page.locator('.board-summary')).toHaveAttribute('aria-label', '9 cards in total')
-  await expect(page.getByText('Research customer onboarding')).toBeVisible()
-  await expect(page.getByRole('button', { name: /Add card to/ })).toHaveCount(5)
+test('loads one family board with four populated columns', async ({ page }) => {
+  await expect(
+    page.getByRole('heading', { name: 'One step at a time!' }),
+  ).toBeVisible()
+  await expect(page.locator('.kanban-column')).toHaveCount(4)
+  await expect(page.locator('.board-summary')).toHaveAttribute(
+    'aria-label',
+    '8 tasks in total',
+  )
+  await expect(page.getByText('Feed the cat')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Add task to/ })).toHaveCount(4)
+  await expect(page.getByRole('button', { name: 'Rename To Do column' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Rename Doing column' })).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Rename Check Together column' }),
+  ).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Rename Done column' })).toBeVisible()
 })
 
-test('validates and creates a card', async ({ page }) => {
-  await page.getByRole('button', { name: 'Add card to Backlog' }).click()
-  await page.getByRole('button', { name: 'Create card' }).click()
+test('validates and creates a task', async ({ page }) => {
+  await page.getByRole('button', { name: 'Add task to To Do' }).click()
+  await page.getByRole('button', { name: 'Add task', exact: true }).click()
   await expect(page.getByText('A title is required.')).toBeVisible()
 
-  await page.getByLabel('Title').fill('Plan customer webinar')
-  await page.getByLabel('Details').fill('Draft the agenda and confirm speakers.')
-  await page.getByRole('button', { name: 'Create card' }).click()
+  await page.getByLabel('What needs doing?').fill('Help make dinner')
+  await page
+    .getByLabel('Helpful details')
+    .fill('Wash the vegetables and put them by the cutting board.')
+  await page.getByRole('button', { name: 'Add task', exact: true }).click()
 
-  const backlog = page.getByTestId('column-backlog')
-  await expect(backlog.getByText('Plan customer webinar')).toBeVisible()
-  await expect(backlog.getByText('Draft the agenda and confirm speakers.')).toBeVisible()
-  await expect(page.locator('.board-summary')).toHaveAttribute('aria-label', '10 cards in total')
+  const toDo = page.getByTestId('column-to-do')
+  await expect(toDo.getByText('Help make dinner')).toBeVisible()
+  await expect(
+    toDo.getByText('Wash the vegetables and put them by the cutting board.'),
+  ).toBeVisible()
+  await expect(page.locator('.board-summary')).toHaveAttribute(
+    'aria-label',
+    '9 tasks in total',
+  )
 })
 
-test('edits an existing card', async ({ page }) => {
-  await page.getByRole('button', { name: 'Edit Define launch metrics' }).click()
-  await page.getByLabel('Title').fill('Define success metrics')
-  await page.getByLabel('Details').fill('Confirm activation and retention goals.')
+test('edits an existing task', async ({ page }) => {
+  await page.getByRole('button', { name: 'Edit Feed the cat' }).click()
+  await page.getByLabel('What needs doing?').fill('Feed and brush the cat')
+  await page
+    .getByLabel('Helpful details')
+    .fill('Fill the bowls, then give the cat a gentle brush.')
   await page.getByRole('button', { name: 'Save changes' }).click()
 
-  await expect(page.getByText('Define success metrics')).toBeVisible()
-  await expect(page.getByText('Confirm activation and retention goals.')).toBeVisible()
-  await expect(page.getByText('Define launch metrics')).toHaveCount(0)
+  await expect(page.getByText('Feed and brush the cat')).toBeVisible()
+  await expect(
+    page.getByText('Fill the bowls, then give the cat a gentle brush.'),
+  ).toBeVisible()
+  await expect(page.getByText('Feed the cat', { exact: true })).toHaveCount(0)
 })
 
-test('cancels and confirms card deletion', async ({ page }) => {
-  await page.getByRole('button', { name: 'Delete Approve launch brief' }).click()
+test('cancels and confirms task deletion', async ({ page }) => {
+  await page.getByRole('button', { name: 'Delete Put toys away' }).click()
   await expect(page.getByRole('alertdialog')).toBeVisible()
-  await page.getByRole('button', { name: 'Keep card' }).click()
-  await expect(page.getByText('Approve launch brief')).toBeVisible()
+  await page.getByRole('button', { name: 'Keep task' }).click()
+  await expect(page.getByText('Put toys away')).toBeVisible()
 
-  await page.getByRole('button', { name: 'Delete Approve launch brief' }).click()
-  await page.getByRole('button', { name: 'Delete card' }).click()
-  await expect(page.getByText('Approve launch brief')).toHaveCount(0)
-  await expect(page.locator('.board-summary')).toHaveAttribute('aria-label', '8 cards in total')
+  await page.getByRole('button', { name: 'Delete Put toys away' }).click()
+  await page.getByRole('button', { name: 'Delete task' }).click()
+  await expect(page.getByText('Put toys away')).toHaveCount(0)
+  await expect(page.locator('.board-summary')).toHaveAttribute(
+    'aria-label',
+    '7 tasks in total',
+  )
 })
 
 test('renames a column inline and rejects duplicate and empty names', async ({ page }) => {
-  await page.getByRole('button', { name: 'Rename Backlog column' }).click()
-  const input = page.getByRole('textbox', { name: 'Column name for Backlog' })
+  await page.getByRole('button', { name: 'Rename To Do column' }).click()
+  const input = page.getByRole('textbox', { name: 'Column name for To Do' })
 
-  await input.fill('Planned')
+  await input.fill('Doing')
   await page.getByRole('button', { name: 'Save column name' }).click()
   await expect(page.getByText('Column names must be unique.')).toBeVisible()
 
@@ -62,44 +87,68 @@ test('renames a column inline and rejects duplicate and empty names', async ({ p
   await page.getByRole('button', { name: 'Save column name' }).click()
   await expect(page.getByText('Column name is required.')).toBeVisible()
 
-  await input.fill('Ideas')
+  await input.fill('Next Up')
   await page.getByRole('button', { name: 'Save column name' }).click()
-  await expect(page.getByRole('button', { name: 'Rename Ideas column' })).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Rename Next Up column' }),
+  ).toBeVisible()
 })
 
-test('moves a card between columns with drag and drop', async ({ page }) => {
-  const source = page.getByRole('button', { name: 'Move Research customer onboarding' })
-  const target = page.getByTestId('column-in-progress').locator('.card-list')
+test('moves a task with the Move task control', async ({ page }) => {
+  await page.getByRole('button', { name: 'Move Feed the cat' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Move task' })
+  await dialog.getByLabel('New column').selectOption('done')
+  await dialog.getByRole('button', { name: 'Move task' }).click()
+
+  await expect(page.getByTestId('task-feed-cat')).toHaveAttribute(
+    'data-column',
+    'Done',
+  )
+})
+
+test('moves a task between columns with drag and drop', async ({ page }) => {
+  const source = page.getByRole('button', { name: 'Drag Set the table' })
+  const target = page.getByTestId('column-doing').locator('.task-list')
   const sourceBox = await source.boundingBox()
   const targetBox = await target.boundingBox()
   if (!sourceBox || !targetBox) throw new Error('Drag targets must be visible')
 
-  await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2)
+  await page.mouse.move(
+    sourceBox.x + sourceBox.width / 2,
+    sourceBox.y + sourceBox.height / 2,
+  )
   await page.mouse.down()
-  await page.mouse.move(sourceBox.x + sourceBox.width / 2 + 12, sourceBox.y + sourceBox.height / 2, { steps: 3 })
-  await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height - 20, { steps: 12 })
+  await page.mouse.move(
+    sourceBox.x + sourceBox.width / 2 + 12,
+    sourceBox.y + sourceBox.height / 2,
+    { steps: 3 },
+  )
+  await page.mouse.move(
+    targetBox.x + targetBox.width / 2,
+    targetBox.y + targetBox.height - 20,
+    { steps: 12 },
+  )
   await page.mouse.up()
-  await expect(page.getByTestId('card-card-research')).toHaveAttribute(
+  await expect(page.getByTestId('task-set-table')).toHaveAttribute(
     'data-column',
-    'In Progress',
+    'Doing',
   )
 })
 
 test('highlights every drop column with its own accent color', async ({ page }) => {
   const targets = [
-    ['backlog', 'card-metrics'],
-    ['planned', 'card-copy'],
-    ['in-progress', 'card-checkout'],
-    ['review', 'card-qa'],
-    ['done', 'card-brief'],
+    ['to-do', 'task-set-table'],
+    ['doing', 'task-water-plants'],
+    ['check-together', 'task-school-bag'],
+    ['done', 'task-toys-away'],
   ] as const
   const highlightColors = new Set<string>()
 
-  for (const [columnId, targetCardId] of targets) {
+  for (const [columnId, targetTaskId] of targets) {
     await page.goto('/')
 
-    const source = page.getByRole('button', { name: 'Move Research customer onboarding' })
-    const target = page.getByTestId(`card-${targetCardId}`)
+    const source = page.getByRole('button', { name: 'Drag Feed the cat' })
+    const target = page.getByTestId(targetTaskId)
     const column = page.getByTestId(`column-${columnId}`)
     const sourceBox = await source.boundingBox()
     const targetBox = await target.boundingBox()
@@ -131,16 +180,19 @@ test('highlights every drop column with its own accent color', async ({ page }) 
     await page.mouse.up()
   }
 
-  expect(highlightColors.size).toBe(5)
+  expect(highlightColors.size).toBe(4)
 })
 
-test('resets all changes after refresh', async ({ page }) => {
-  await page.getByRole('button', { name: 'Add card to Backlog' }).click()
-  await page.getByLabel('Title').fill('Temporary card')
-  await page.getByRole('button', { name: 'Create card' }).click()
-  await expect(page.getByText('Temporary card')).toBeVisible()
+test('frontend-only changes still reset after refresh', async ({ page }) => {
+  await page.getByRole('button', { name: 'Add task to To Do' }).click()
+  await page.getByLabel('What needs doing?').fill('Temporary task')
+  await page.getByRole('button', { name: 'Add task', exact: true }).click()
+  await expect(page.getByText('Temporary task')).toBeVisible()
 
   await page.reload()
-  await expect(page.getByText('Temporary card')).toHaveCount(0)
-  await expect(page.locator('.board-summary')).toHaveAttribute('aria-label', '9 cards in total')
+  await expect(page.getByText('Temporary task')).toHaveCount(0)
+  await expect(page.locator('.board-summary')).toHaveAttribute(
+    'aria-label',
+    '8 tasks in total',
+  )
 })

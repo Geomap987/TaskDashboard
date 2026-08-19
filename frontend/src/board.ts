@@ -1,9 +1,9 @@
 // Limits are intentionally centralized so validation and UI hints stay consistent.
-export const CARD_TITLE_MAX_LENGTH = 80
-export const CARD_DETAILS_MAX_LENGTH = 600
+export const TASK_TITLE_MAX_LENGTH = 80
+export const TASK_DETAILS_MAX_LENGTH = 600
 export const COLUMN_NAME_MAX_LENGTH = 30
 
-export interface BoardCard {
+export interface BoardTask {
   id: string
   title: string
   details: string
@@ -12,129 +12,118 @@ export interface BoardCard {
 export interface BoardColumn {
   id: string
   title: string
-  cards: BoardCard[]
+  tasks: BoardTask[]
 }
 
 export const initialColumns: BoardColumn[] = [
   {
-    id: 'backlog',
-    title: 'Backlog',
-    cards: [
+    id: 'to-do',
+    title: 'To Do',
+    tasks: [
       {
-        id: 'card-research',
-        title: 'Research customer onboarding',
-        details: 'Review recent feedback and identify the three biggest points of friction.',
+        id: 'task-feed-cat',
+        title: 'Feed the cat',
+        details: 'Fill the food bowl to the line and give the cat fresh water.',
       },
       {
-        id: 'card-metrics',
-        title: 'Define launch metrics',
-        details: 'Align on adoption, activation, and retention targets for the first month.',
-      },
-    ],
-  },
-  {
-    id: 'planned',
-    title: 'Planned',
-    cards: [
-      {
-        id: 'card-copy',
-        title: 'Draft announcement copy',
-        details: 'Prepare launch messaging for the website and customer newsletter.',
+        id: 'task-set-table',
+        title: 'Set the table',
+        details: 'Put out plates, cups, forks, and napkins before dinner.',
       },
       {
-        id: 'card-analytics',
-        title: 'Set up product analytics',
-        details: 'Map the critical funnel events and confirm naming with engineering.',
+        id: 'task-clothes-away',
+        title: 'Put clean clothes away',
+        details: 'Fold the clean clothes and place them in the right drawers.',
       },
     ],
   },
   {
-    id: 'in-progress',
-    title: 'In Progress',
-    cards: [
+    id: 'doing',
+    title: 'Doing',
+    tasks: [
       {
-        id: 'card-checkout',
-        title: 'Polish checkout flow',
-        details: 'Resolve the remaining UI review notes across desktop and mobile.',
+        id: 'task-water-plants',
+        title: 'Water the plants',
+        details: 'Give each windowsill plant a small cup of water.',
       },
       {
-        id: 'card-assets',
-        title: 'Create launch assets',
-        details: 'Finalize product screenshots and the feature overview graphic.',
+        id: 'task-reading-corner',
+        title: 'Tidy the reading corner',
+        details: 'Put books on the shelf and cushions back in their places.',
       },
     ],
   },
   {
-    id: 'review',
-    title: 'Review',
-    cards: [
+    id: 'check-together',
+    title: 'Check Together',
+    tasks: [
       {
-        id: 'card-qa',
-        title: 'Complete release QA',
-        details: 'Run the release checklist in the supported browser and mobile viewport.',
+        id: 'task-school-bag',
+        title: 'Pack the school bag',
+        details: 'Check for homework, a library book, and a water bottle.',
       },
     ],
   },
   {
     id: 'done',
     title: 'Done',
-    cards: [
+    tasks: [
       {
-        id: 'card-brief',
-        title: 'Approve launch brief',
-        details: 'Scope, owners, timeline, and final launch date are confirmed.',
+        id: 'task-toys-away',
+        title: 'Put toys away',
+        details: 'Return blocks, games, and art supplies to their boxes.',
       },
       {
-        id: 'card-pricing',
-        title: 'Confirm pricing',
-        details: 'Pricing page language and plan limits are approved.',
+        id: 'task-recycling',
+        title: 'Sort the recycling',
+        details: 'Put paper, cans, and bottles in the correct bins.',
       },
     ],
   },
 ]
 
-export function createCard(title: string, details: string): BoardCard {
+export function createTask(title: string, details: string): BoardTask {
   return {
-    id: `card-${crypto.randomUUID()}`,
+    id: `task-${crypto.randomUUID()}`,
     title,
     details,
   }
 }
 
-export function moveCard(
+export function moveTask(
   columns: BoardColumn[],
-  activeCardId: string,
+  activeTaskId: string,
   overId: string,
 ): BoardColumn[] {
   const sourceColumnIndex = columns.findIndex((column) =>
-    column.cards.some((card) => card.id === activeCardId),
+    column.tasks.some((task) => task.id === activeTaskId),
   )
-  if (sourceColumnIndex === -1 || activeCardId === overId) return columns
+  if (sourceColumnIndex === -1 || activeTaskId === overId) return columns
 
   const targetColumnIndex = columns.findIndex(
     (column) =>
-      column.id === overId || column.cards.some((card) => card.id === overId),
+      column.id === overId || column.tasks.some((task) => task.id === overId),
   )
   if (targetColumnIndex === -1) return columns
 
-  const sourceCardIndex = columns[sourceColumnIndex].cards.findIndex(
-    (card) => card.id === activeCardId,
+  const sourceTaskIndex = columns[sourceColumnIndex].tasks.findIndex(
+    (task) => task.id === activeTaskId,
   )
-  const targetCardIndex = columns[targetColumnIndex].cards.findIndex(
-    (card) => card.id === overId,
+  const targetTaskIndex = columns[targetColumnIndex].tasks.findIndex(
+    (task) => task.id === overId,
   )
 
   const nextColumns = columns.map((column) => ({
     ...column,
-    cards: [...column.cards],
+    tasks: [...column.tasks],
   }))
-  const [movedCard] = nextColumns[sourceColumnIndex].cards.splice(sourceCardIndex, 1)
+  const [movedTask] = nextColumns[sourceColumnIndex].tasks.splice(sourceTaskIndex, 1)
 
   const insertionIndex =
-    targetCardIndex === -1
-      ? nextColumns[targetColumnIndex].cards.length
-      : targetCardIndex
+    targetTaskIndex === -1
+      ? nextColumns[targetColumnIndex].tasks.length
+      : targetTaskIndex
 
-  nextColumns[targetColumnIndex].cards.splice(insertionIndex, 0, movedCard)
+  nextColumns[targetColumnIndex].tasks.splice(insertionIndex, 0, movedTask)
   return nextColumns
 }
