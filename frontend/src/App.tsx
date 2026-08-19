@@ -247,18 +247,22 @@ function KanbanColumn({
   onEditCard,
   onDeleteCard,
 }: KanbanColumnProps) {
-  const { setNodeRef, isOver } = useDroppable({
+  const { setNodeRef, isOver, over } = useDroppable({
     id: column.id,
     data: { type: 'column', columnId: column.id },
   })
+  const isColumnOver =
+    isOver || column.cards.some((card) => card.id === over?.id)
 
   return (
     <section
-      className={`kanban-column${isOver ? ' is-over' : ''}`}
+      ref={setNodeRef}
+      className={`kanban-column${isColumnOver ? ' is-over' : ''}`}
       aria-labelledby={`${column.id}-heading`}
+      data-accent={columnIndex}
       data-testid={`column-${column.id}`}
     >
-      <div className="column-accent" data-accent={columnIndex} />
+      <div className="column-accent" />
       <div className="column-header">
         <EditableColumnTitle
           id={`${column.id}-heading`}
@@ -275,7 +279,7 @@ function KanbanColumn({
         items={column.cards.map((card) => card.id)}
         strategy={verticalListSortingStrategy}
       >
-        <div ref={setNodeRef} className="card-list" data-column-id={column.id}>
+        <div className="card-list" data-column-id={column.id}>
           {column.cards.length === 0 ? (
             <div className="empty-column">Drop a card here</div>
           ) : null}

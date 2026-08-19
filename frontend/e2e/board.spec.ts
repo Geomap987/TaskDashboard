@@ -85,6 +85,55 @@ test('moves a card between columns with drag and drop', async ({ page }) => {
   )
 })
 
+test('highlights every drop column with its own accent color', async ({ page }) => {
+  const targets = [
+    ['backlog', 'card-metrics'],
+    ['planned', 'card-copy'],
+    ['in-progress', 'card-checkout'],
+    ['review', 'card-qa'],
+    ['done', 'card-brief'],
+  ] as const
+  const highlightColors = new Set<string>()
+
+  for (const [columnId, targetCardId] of targets) {
+    await page.goto('/')
+
+    const source = page.getByRole('button', { name: 'Move Research customer onboarding' })
+    const target = page.getByTestId(`card-${targetCardId}`)
+    const column = page.getByTestId(`column-${columnId}`)
+    const sourceBox = await source.boundingBox()
+    const targetBox = await target.boundingBox()
+    if (!sourceBox || !targetBox) throw new Error('Drag targets must be visible')
+
+    await page.mouse.move(
+      sourceBox.x + sourceBox.width / 2,
+      sourceBox.y + sourceBox.height / 2,
+    )
+    await page.mouse.down()
+    await page.mouse.move(
+      sourceBox.x + sourceBox.width / 2 + 12,
+      sourceBox.y + sourceBox.height / 2,
+      { steps: 3 },
+    )
+    await page.mouse.move(
+      targetBox.x + targetBox.width / 2,
+      targetBox.y + targetBox.height / 2,
+      { steps: 12 },
+    )
+
+    await expect(column).toHaveClass(/\bis-over\b/)
+    const accentColor = await column.locator('.column-accent').evaluate(
+      (element) => getComputedStyle(element).backgroundColor,
+    )
+    await expect(column).toHaveCSS('border-top-color', accentColor)
+    highlightColors.add(accentColor)
+
+    await page.mouse.up()
+  }
+
+  expect(highlightColors.size).toBe(5)
+})
+
 test('resets all changes after refresh', async ({ page }) => {
   await page.getByRole('button', { name: 'Add card to Backlog' }).click()
   await page.getByLabel('Title').fill('Temporary card')

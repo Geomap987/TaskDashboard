@@ -23,7 +23,9 @@ The tests in `board.spec.ts` verify that:
 5. A column can be renamed inline, while empty and duplicate names are
    rejected.
 6. A card can be dragged from one column to another with mouse input.
-7. Refreshing the page restores the original dummy data and removes changes
+7. Hovering a dragged card over populated areas highlights all five columns,
+   with each highlight matching that column's accent color.
+8. Refreshing the page restores the original dummy data and removes changes
    made during the session.
 
 ### Mobile test
