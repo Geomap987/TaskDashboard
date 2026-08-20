@@ -2,8 +2,8 @@
 
 This is the approved SQLite design implemented in Phase 2. It retains exactly
 six application tables. It adds no four-column triggers, cascade deletes, or
-speculative indexes. Phase 3 authentication behavior remains specified here
-but is not implemented yet.
+speculative indexes. The Phase 3 authentication and Phase 4 mutation behavior
+specified here are now implemented.
 
 The machine-readable companion is
 [`database-schema.review.json`](./database-schema.review.json).

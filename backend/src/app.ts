@@ -9,6 +9,9 @@ import {
   SESSION_COOKIE_NAME,
   SESSION_TTL_SECONDS,
 } from "./auth/session.js"
+import { BoardApiError } from "./board/errors.js"
+import { BoardService } from "./board/board-service.js"
+import { registerBoardRoutes } from "./board/routes.js"
 import type { AppConfig } from "./config.js"
 
 const SCAFFOLDING_PAGE = `<!doctype html>
@@ -55,7 +58,11 @@ function errorResponse(code: string, message: string) {
   return { error: { code, message } }
 }
 
-export function createApp(config: AppConfig, authService: AuthService) {
+export function createApp(
+  config: AppConfig,
+  authService: AuthService,
+  boardService: BoardService,
+) {
   const app = Fastify({
     logger: loggerOptions(config),
     bodyLimit: config.bodyLimitBytes,
@@ -195,6 +202,8 @@ export function createApp(config: AppConfig, authService: AuthService) {
       .send()
   })
 
+  registerBoardRoutes(app, boardService)
+
   app.get("/", async (_request, reply) => {
     return reply
       .header("cache-control", "no-store")
@@ -212,6 +221,21 @@ export function createApp(config: AppConfig, authService: AuthService) {
   })
 
   app.setErrorHandler(async (error: FastifyError, request, reply) => {
+    if (error instanceof BoardApiError) {
+      return reply
+        .code(error.statusCode)
+        .send(errorResponse(error.code, error.publicMessage))
+    }
+
+    if (error.code === "SQLITE_BUSY") {
+      return reply.code(503).send(
+        errorResponse(
+          "SERVICE_UNAVAILABLE",
+          "The board is temporarily busy. Try again.",
+        ),
+      )
+    }
+
     const statusCode = error.statusCode ?? 500
 
     if (statusCode >= 500) {

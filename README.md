@@ -77,6 +77,23 @@ Both operations invalidate every existing session. Set `DATABASE_PATH` first
 when the database is not at its default location. There is intentionally no
 public or in-app access-code change endpoint.
 
+## Board API
+
+All board routes require the session cookie. State-changing requests also
+require an `Origin` header matching `APP_ORIGIN`.
+
+- `GET /api/board` loads the ordered board and current `version`.
+- `POST /api/tasks` creates a task.
+- `PATCH /api/tasks/:taskId` edits a task.
+- `DELETE /api/tasks/:taskId` deletes a task.
+- `POST /api/tasks/:taskId/move` moves or reorders a task.
+- `PATCH /api/columns/:columnId` renames a column.
+
+Every mutation body includes `expectedVersion`. A stale value returns `409`
+and does not change the board. A move also includes `targetColumnId` and
+`targetIndex`; the index refers to the destination after removing the moved
+task. Successful mutations return the complete authoritative board.
+
 ## Verify
 
 ```sh

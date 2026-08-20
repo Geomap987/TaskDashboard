@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { createApp } from "./app.js"
 import { AuthService } from "./auth/auth-service.js"
 import { createSession, SESSION_COOKIE_NAME } from "./auth/session.js"
+import { BoardService } from "./board/board-service.js"
 import type { AppConfig } from "./config.js"
 import {
   initializeDatabase,
@@ -31,6 +32,7 @@ function buildTestApp(overrides: Partial<AppConfig> = {}) {
   const app = createApp(
     { ...config, ...overrides },
     new AuthService(database.sqlite),
+    new BoardService(database.db),
   )
   openTestApps.push({ app, database })
   return { app, database }

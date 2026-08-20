@@ -6,6 +6,7 @@ import { initializeDatabase, type DatabaseContext } from "../database/database.j
 import { initializeAccessCode, rotateAccessCode } from "./access-code.js"
 import { AuthService } from "./auth-service.js"
 import { createSession, SESSION_COOKIE_NAME } from "./session.js"
+import { BoardService } from "../board/board-service.js"
 
 const ACCESS_CODE = "our shared family code"
 const config: AppConfig = {
@@ -31,6 +32,7 @@ async function buildTestApp(overrides: Partial<AppConfig> = {}) {
   const app = createApp(
     { ...config, ...overrides },
     new AuthService(database.sqlite),
+    new BoardService(database.db),
   )
   openTestApps.push({ app, database })
   return { app, database }

@@ -129,23 +129,24 @@
 
 ### Work
 
-- [ ] Implement the minimal REST endpoints needed to load the board and create, edit, delete, rename, and move tasks and columns as specified in `AGENTS.md`.
-- [ ] Mirror frontend title/detail limits and column-name rules on the server.
-- [ ] Reject empty or duplicate column names and invalid task titles.
-- [ ] Use Drizzle parameter binding for all database queries; do not construct SQL from user input.
-- [ ] Treat all user-provided text as plain text and never render it as HTML.
-- [ ] Make card moves and ordering updates transactional.
-- [ ] Include the board version in reads and writes so stale mutations can be detected.
-- [ ] Return a clear conflict response when a client writes against an outdated board version.
-- [ ] Return safe validation and server errors without exposing stack traces, SQL, file paths, or secrets.
+- [x] Implement the minimal REST endpoints needed to load the board and create, edit, delete, rename, and move tasks and columns as specified in `AGENTS.md`.
+- [x] Mirror frontend title/detail limits and column-name rules on the server.
+- [x] Reject empty or duplicate column names and invalid task titles.
+- [x] Use Drizzle parameter binding for all database queries; do not construct SQL from user input.
+- [x] Treat all user-provided text as plain text and never render it as HTML.
+- [x] Make task moves, deletions, and ordering updates transactional.
+- [x] Include the board version in reads and writes so stale mutations can be detected.
+- [x] Return a clear conflict response when a client writes against an outdated board version.
+- [x] Return safe validation and server errors without exposing stack traces, SQL, file paths, or secrets.
 
 ### Verification
 
-- [ ] Add backend integration tests for every read and mutation endpoint.
-- [ ] Cover title/detail limits, duplicate names, invalid IDs, stale versions, ordering, confirmed deletion behavior at the API boundary, and unauthorized access.
-- [ ] Test representative injection strings as ordinary text and confirm they cannot alter queries or schema.
-- [ ] Test that failed multi-step mutations roll back completely.
-- [ ] Do not run Playwright or any E2E browser tests.
+- [x] Add backend integration tests for every read and mutation endpoint.
+- [x] Cover title/detail limits, duplicate names, invalid IDs, stale versions, ordering, deletion behavior at the API boundary, and unauthorized access.
+- [x] Test representative injection strings as ordinary text and confirm they cannot alter queries or schema.
+- [x] Test that failed multi-step mutations roll back completely.
+- [x] Run backend tests, type checking, the production build, dependency audits, and a compiled-server authenticated API smoke check.
+- [x] Do not run Playwright or any E2E browser tests.
 
 ### Success Criteria
 
