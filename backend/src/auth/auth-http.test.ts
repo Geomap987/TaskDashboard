@@ -54,10 +54,10 @@ afterEach(async () => {
 })
 
 describe("shared access-code HTTP authentication", () => {
-  it("signs in, reports session status, protects the page, and signs out", async () => {
+  it("signs in, reports session status, protects board data, and signs out", async () => {
     const { app } = await buildTestApp()
 
-    const anonymousPage = await app.inject({ method: "GET", url: "/" })
+    const anonymousPage = await app.inject({ method: "GET", url: "/api/board" })
     expect(anonymousPage.statusCode).toBe(401)
 
     const signedOutStatus = await app.inject({
@@ -83,7 +83,7 @@ describe("shared access-code HTTP authentication", () => {
 
     const page = await app.inject({
       method: "GET",
-      url: "/",
+      url: "/api/board",
       headers: { cookie },
     })
     expect(page.statusCode).toBe(200)
@@ -105,7 +105,7 @@ describe("shared access-code HTTP authentication", () => {
 
     const pageAfterLogout = await app.inject({
       method: "GET",
-      url: "/",
+      url: "/api/board",
       headers: { cookie },
     })
     expect(pageAfterLogout.statusCode).toBe(401)
@@ -238,14 +238,14 @@ describe("shared access-code HTTP authentication", () => {
 
     const expiredPage = await app.inject({
       method: "GET",
-      url: "/",
+      url: "/api/board",
       headers: { cookie: `${SESSION_COOKIE_NAME}=${expired.token}` },
     })
     expect(expiredPage.statusCode).toBe(401)
 
     const activePage = await app.inject({
       method: "GET",
-      url: "/",
+      url: "/api/board",
       headers: { cookie: `${SESSION_COOKIE_NAME}=${active.token}` },
     })
     expect(activePage.statusCode).toBe(200)
@@ -257,7 +257,7 @@ describe("shared access-code HTTP authentication", () => {
     )
     const invalidatedPage = await app.inject({
       method: "GET",
-      url: "/",
+      url: "/api/board",
       headers: { cookie: `${SESSION_COOKIE_NAME}=${active.token}` },
     })
     expect(invalidatedPage.statusCode).toBe(401)

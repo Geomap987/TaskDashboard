@@ -1,5 +1,6 @@
 import cookie from "@fastify/cookie"
 import rateLimit from "@fastify/rate-limit"
+import fastifyStatic from "@fastify/static"
 import Fastify, {
   type FastifyError,
 } from "fastify"
@@ -13,20 +14,6 @@ import { BoardApiError } from "./board/errors.js"
 import { BoardService } from "./board/board-service.js"
 import { registerBoardRoutes } from "./board/routes.js"
 import type { AppConfig } from "./config.js"
-
-const SCAFFOLDING_PAGE = `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Family Board</title>
-  </head>
-  <body>
-    <main>
-      <h1>Black cat is sleeping on the couch</h1>
-    </main>
-  </body>
-</html>`
 
 function loggerOptions(config: AppConfig) {
   if (config.nodeEnvironment === "test") {
@@ -62,6 +49,7 @@ export function createApp(
   config: AppConfig,
   authService: AuthService,
   boardService: BoardService,
+  frontendRootPath?: string,
 ) {
   const app = Fastify({
     logger: loggerOptions(config),
@@ -81,9 +69,20 @@ export function createApp(
         "Too many authentication attempts. Try again later.",
       ),
   })
+  if (frontendRootPath !== undefined) {
+    app.register(fastifyStatic, {
+      root: frontendRootPath,
+      prefix: "/",
+      index: false,
+      immutable: true,
+      maxAge: "1 year",
+    })
+  }
 
   app.addHook("onRequest", async (request, reply) => {
-    reply.header("cache-control", "no-store")
+    if (request.url.startsWith("/api/")) {
+      reply.header("cache-control", "no-store")
+    }
     const origin = request.headers.origin
     if (origin !== undefined && origin !== config.appOrigin) {
       return reply
@@ -98,6 +97,7 @@ export function createApp(
   })
 
   app.addHook("preHandler", async (request, reply) => {
+    if (!request.url.startsWith("/api/")) return
     const routeKey = `${request.method} ${request.routeOptions.url}`
     if (PUBLIC_ROUTES.has(routeKey)) return
 
@@ -204,14 +204,24 @@ export function createApp(
 
   registerBoardRoutes(app, boardService)
 
-  app.get("/", async (_request, reply) => {
-    return reply
-      .header("cache-control", "no-store")
-      .type("text/html; charset=utf-8")
-      .send(SCAFFOLDING_PAGE)
-  })
+  if (frontendRootPath !== undefined) {
+    app.get("/", async (_request, reply) =>
+      reply
+        .header("cache-control", "no-store")
+        .sendFile("index.html", { cacheControl: false }),
+    )
+  }
 
-  app.setNotFoundHandler(async (_request, reply) => {
+  app.setNotFoundHandler(async (request, reply) => {
+    if (
+      frontendRootPath !== undefined &&
+      (request.method === "GET" || request.method === "HEAD") &&
+      !request.url.startsWith("/api/")
+    ) {
+      return reply
+        .header("cache-control", "no-store")
+        .sendFile("index.html", { cacheControl: false })
+    }
     return reply.code(404).send({
       error: {
         code: "NOT_FOUND",

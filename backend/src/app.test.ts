@@ -1,3 +1,7 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+
 import { afterEach, describe, expect, it } from "vitest"
 
 import { createApp } from "./app.js"
@@ -26,13 +30,18 @@ const openTestApps: Array<{
   app: ReturnType<typeof createApp>
   database: DatabaseContext
 }> = []
+const temporaryDirectories: string[] = []
 
-function buildTestApp(overrides: Partial<AppConfig> = {}) {
+function buildTestApp(
+  overrides: Partial<AppConfig> = {},
+  frontendRootPath?: string,
+) {
   const database = initializeDatabase({ databasePath: ":memory:" })
   const app = createApp(
     { ...config, ...overrides },
     new AuthService(database.sqlite),
     new BoardService(database.db),
+    frontendRootPath,
   )
   openTestApps.push({ app, database })
   return { app, database }
@@ -45,6 +54,9 @@ afterEach(async () => {
       database.close()
     }),
   )
+  for (const directory of temporaryDirectories.splice(0)) {
+    rmSync(directory, { recursive: true, force: true })
+  }
 })
 
 describe("Family Board server", () => {
@@ -60,18 +72,24 @@ describe("Family Board server", () => {
     expect(response.json()).toEqual({ status: "ok" })
   })
 
-  it("serves the temporary scaffolding page", async () => {
-    const { app, database } = buildTestApp()
-    const session = createSession(database.sqlite)
-    const response = await app.inject({
-      method: "GET",
-      url: "/",
-      headers: { cookie: `${SESSION_COOKIE_NAME}=${session.token}` },
-    })
+  it("serves the public production frontend shell and SPA fallback", async () => {
+    const frontendRoot = mkdtempSync(join(tmpdir(), "family-board-frontend-"))
+    temporaryDirectories.push(frontendRoot)
+    writeFileSync(
+      join(frontendRoot, "index.html"),
+      "<!doctype html><title>Family Board</title><div id=\"root\"></div>",
+    )
+    const { app } = buildTestApp({}, frontendRoot)
+    const response = await app.inject({ method: "GET", url: "/" })
+    const fallback = await app.inject({ method: "GET", url: "/family-view" })
 
     expect(response.statusCode).toBe(200)
     expect(response.headers["content-type"]).toContain("text/html")
-    expect(response.body).toContain("Black cat is sleeping on the couch")
+    expect(response.headers["cache-control"]).toBe("no-store")
+    expect(response.body).toContain("Family Board")
+    expect(response.body).not.toContain("Black cat")
+    expect(fallback.statusCode).toBe(200)
+    expect(fallback.body).toContain("Family Board")
   })
 
   it("returns a consistent not-found response", async () => {
