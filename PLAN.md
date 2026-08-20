@@ -5,7 +5,7 @@
 - `AGENTS.md` is the authoritative product and technical specification. If this plan conflicts with it, follow `AGENTS.md` and update this plan before continuing.
 - Keep the product focused on one shared family task board. Do not add multiple boards, individual user accounts, roles, activity history, import/export, archives, search, or filtering.
 - Preserve the existing family-friendly board structure, language, color palette, responsive behavior, drag and drop, and accessible **Move Task** alternative.
-- The temporary page containing **“Black cat is sleeping on the couch”** is scaffolding only. It must be removed when the real frontend is served by the backend.
+- The temporary page containing **"Black cat is sleeping on the couch"** is scaffolding only. It must be removed when the real frontend is served by the backend.
 - A JSON representation of the proposed database schema is a review document only. Drizzle TypeScript schemas and committed migrations are the executable source of truth.
 - Do not create Git commits. Leave all changes uncommitted for review.
 
@@ -16,7 +16,7 @@
 - Once implementation is complete, stop and request approval before running E2E tests.
 - After approval, run the complete E2E suite, fix every defect found, and rerun affected checks until they pass.
 
-## Phase 0 — Plan Review and Approval
+## Phase 0 - Plan Review and Approval
 
 ### Work
 
@@ -34,25 +34,25 @@
 - Scope, sequencing, approval gates, and verification expectations are unambiguous.
 - The user has explicitly approved implementation to begin.
 
-## Phase 1 — Backend and Docker Scaffolding
+## Phase 1 - Backend and Docker Scaffolding
 
 ### Work
 
-- [ ] Create the Node.js 24, TypeScript, and Fastify backend structure.
-- [ ] Add minimal scripts for development, type checking, testing, building, database migrations, and production startup.
-- [ ] Add typed environment configuration with startup validation and safe defaults for local development.
-- [ ] Configure structured logging, consistent error responses, and conservative request-body limits.
-- [ ] Add a lightweight health endpoint suitable for Docker and Railway health checks.
-- [ ] Add an initial multi-stage Docker setup that can build the application and run the Fastify server as a non-root user.
-- [ ] Temporarily serve the black-cat scaffolding page and verify that the API and static response can be reached from the same server.
-- [ ] Document only the essential local setup and commands.
+- [x] Create the Node.js 24, TypeScript, and Fastify backend structure.
+- [x] Add minimal scripts for development, type checking, testing, building, database migrations, and production startup.
+- [x] Add typed environment configuration with startup validation and safe defaults for local development.
+- [x] Configure structured logging, consistent error responses, and conservative request-body limits.
+- [x] Add a lightweight health endpoint suitable for Docker and Railway health checks.
+- [x] Add an initial multi-stage Docker setup that can build the application and run the Fastify server as a non-root user.
+- [x] Temporarily serve the black-cat scaffolding page and verify that the API and static response can be reached from the same server.
+- [x] Document only the essential local setup and commands.
 
 ### Verification
 
-- [ ] Run backend unit tests and type checking.
-- [ ] Run a production build.
-- [ ] Run a non-browser health and startup smoke check.
-- [ ] Do not run Playwright or any E2E browser tests.
+- [x] Run backend unit tests and type checking.
+- [x] Run a production build.
+- [x] Run a non-browser health and startup smoke check.
+- [x] Do not run Playwright or any E2E browser tests.
 
 ### Success Criteria
 
@@ -61,7 +61,7 @@
 - The Docker image builds and starts using Node.js 24.
 - The scaffolding page and API are served by the same Fastify process.
 
-## Phase 2 — Database Design, Review, and Implementation
+## Phase 2 - Database Design, Review, and Implementation
 
 ### Work
 
@@ -92,7 +92,7 @@
 - A fresh database receives one board with four family-friendly columns and dummy tasks exactly once.
 - Data remains intact across application restarts.
 
-## Phase 3 — Shared Access-Code Authentication and Security
+## Phase 3 - Shared Access-Code Authentication and Security
 
 ### Work
 
@@ -122,7 +122,7 @@
 - The access code can be rotated securely outside the public UI.
 - Existing sessions stop working after rotation.
 
-## Phase 4 — Board API, Validation, and Persistence
+## Phase 4 - Board API, Validation, and Persistence
 
 ### Work
 
@@ -150,7 +150,7 @@
 - Invalid or stale writes cannot corrupt board state.
 - Refreshing or restarting the application preserves accepted changes.
 
-## Phase 5 — Production Frontend Integration
+## Phase 5 - Production Frontend Integration
 
 ### Work
 
@@ -178,7 +178,7 @@
 - Existing family-friendly behavior and accessibility are preserved.
 - No temporary scaffolding remains.
 
-## Phase 6 — Live Updates and Conflict Recovery
+## Phase 6 - Live Updates and Conflict Recovery
 
 ### Work
 
@@ -203,7 +203,7 @@
 - Temporary disconnects recover to authoritative server state.
 - Failed or rolled-back writes never produce live-update events.
 
-## Phase 7 — Production Docker and Railway Deployment Readiness
+## Phase 7 - Production Docker and Railway Deployment Readiness
 
 ### Work
 
@@ -230,11 +230,11 @@
 - Board data survives container replacement when `/data` is mounted persistently.
 - Deployment, secret configuration, code rotation, backup, and restore steps are documented and repeatable.
 
-## Phase 8 — Final Verification and Handoff
+## Phase 8 - Final Verification and Handoff
 
 ### Work Before E2E Approval
 
-- [ ] Confirm that Phases 1–7 and their non-E2E checks are complete.
+- [ ] Confirm that Phases 1-7 and their non-E2E checks are complete.
 - [ ] Review the prepared Playwright coverage against every relevant requirement in `AGENTS.md`.
 - [ ] Confirm that tests cover sign-in, rejected sign-in, sign-out, initial seeded data, task creation, validation, editing, confirmed deletion, canceled deletion, inline column renaming, duplicate-name rejection, drag and drop, the **Move Task** control, persistence after refresh, and live updates between browsers.
 - [ ] Confirm that desktop and representative mobile viewports are included.
