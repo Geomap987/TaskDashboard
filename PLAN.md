@@ -96,24 +96,27 @@
 
 ### Work
 
-- [ ] Read the initial shared access code from a deployment secret; never commit or log it.
-- [ ] Hash the access code with Argon2id and store only its hash in SQLite.
-- [ ] Create an opaque, high-entropy server-side session after successful sign-in.
-- [ ] Store only the opaque session identifier in a `Secure`, `HttpOnly`, `SameSite` cookie with an appropriate lifetime.
-- [ ] Add sign-in, session-status, and sign-out endpoints.
-- [ ] Protect the board page, board API, and live-update stream from unauthenticated access.
-- [ ] Add rate limiting for failed access-code attempts without leaking whether a particular code is close or valid.
-- [ ] Apply same-origin/CORS restrictions and CSRF protection appropriate to cookie-authenticated requests.
-- [ ] Provide a documented interactive server-side command for rotating the shared access code.
-- [ ] Require the current access code during rotation, unless a separately documented deployment-recovery procedure is intentionally invoked.
-- [ ] Invalidate all existing sessions when the code is rotated.
-- [ ] Do not add an in-app **Change access code** screen.
+- [x] Read the initial shared access code from a deployment secret; never commit or log it.
+- [x] Hash the access code with Argon2id and store only its hash in SQLite.
+- [x] Create an opaque, high-entropy server-side session after successful sign-in.
+- [x] Store only the opaque session identifier in a `Secure`, `HttpOnly`, `SameSite` cookie with an appropriate lifetime.
+- [x] Add sign-in, session-status, and sign-out endpoints.
+- [x] Protect the board page and make authentication the default for all non-public routes, including the board API and live-update stream added in later phases.
+- [x] Add rate limiting for failed access-code attempts without leaking whether a particular code is close or valid.
+- [x] Apply same-origin/CORS restrictions and CSRF protection appropriate to cookie-authenticated requests.
+- [x] Provide a documented interactive server-side command for rotating the shared access code.
+- [x] Require the current access code during rotation, unless a separately documented deployment-recovery procedure is intentionally invoked.
+- [x] Invalidate all existing sessions when the code is rotated.
+- [x] Do not add an in-app **Change access code** screen.
 
 ### Verification
 
-- [ ] Add backend integration tests for successful and failed sign-in, protected endpoints, sign-out, cookie attributes, rate limiting, session expiry, and session invalidation after rotation.
-- [ ] Confirm secrets, raw codes, hashes, and session identifiers are absent from logs and error responses.
-- [ ] Do not run Playwright or any E2E browser tests.
+- [x] Add backend integration tests for successful and failed sign-in, protected endpoints, sign-out, cookie attributes, rate limiting, session expiry, and session invalidation after rotation.
+- [x] Confirm secrets, raw codes, hashes, and session identifiers are absent from logs and error responses.
+- [x] Run backend tests, type checking, the production build, dependency audits, and a compiled-server HTTP smoke check.
+- [x] Confirm that first startup initializes the access code and a later startup against the same database no longer requires the initialization secret.
+- [x] Confirm that rotation and recovery commands reject command-line arguments.
+- [x] Do not run Playwright or any E2E browser tests.
 
 ### Success Criteria
 

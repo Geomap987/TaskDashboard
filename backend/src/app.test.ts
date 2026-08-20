@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it } from "vitest"
 
 import { createApp } from "./app.js"
+import { AuthService } from "./auth/auth-service.js"
+import { createSession, SESSION_COOKIE_NAME } from "./auth/session.js"
 import type { AppConfig } from "./config.js"
+import {
+  initializeDatabase,
+  type DatabaseContext,
+} from "./database/database.js"
 
 const config: AppConfig = {
   host: "127.0.0.1",
@@ -10,23 +16,39 @@ const config: AppConfig = {
   bodyLimitBytes: 1_024,
   logLevel: "silent",
   databasePath: ":memory:",
+  appOrigin: "http://localhost:3000",
+  cookieSecure: false,
+  initialAccessCode: undefined,
 }
 
-const openApps: ReturnType<typeof createApp>[] = []
+const openTestApps: Array<{
+  app: ReturnType<typeof createApp>
+  database: DatabaseContext
+}> = []
 
 function buildTestApp(overrides: Partial<AppConfig> = {}) {
-  const app = createApp({ ...config, ...overrides })
-  openApps.push(app)
-  return app
+  const database = initializeDatabase({ databasePath: ":memory:" })
+  const app = createApp(
+    { ...config, ...overrides },
+    new AuthService(database.sqlite),
+  )
+  openTestApps.push({ app, database })
+  return { app, database }
 }
 
 afterEach(async () => {
-  await Promise.all(openApps.splice(0).map((app) => app.close()))
+  await Promise.all(
+    openTestApps.splice(0).map(async ({ app, database }) => {
+      await app.close()
+      database.close()
+    }),
+  )
 })
 
 describe("Family Board server", () => {
   it("reports health without internal details", async () => {
-    const response = await buildTestApp().inject({
+    const { app } = buildTestApp()
+    const response = await app.inject({
       method: "GET",
       url: "/api/health",
     })
@@ -37,7 +59,13 @@ describe("Family Board server", () => {
   })
 
   it("serves the temporary scaffolding page", async () => {
-    const response = await buildTestApp().inject({ method: "GET", url: "/" })
+    const { app, database } = buildTestApp()
+    const session = createSession(database.sqlite)
+    const response = await app.inject({
+      method: "GET",
+      url: "/",
+      headers: { cookie: `${SESSION_COOKIE_NAME}=${session.token}` },
+    })
 
     expect(response.statusCode).toBe(200)
     expect(response.headers["content-type"]).toContain("text/html")
@@ -45,9 +73,12 @@ describe("Family Board server", () => {
   })
 
   it("returns a consistent not-found response", async () => {
-    const response = await buildTestApp().inject({
+    const { app, database } = buildTestApp()
+    const session = createSession(database.sqlite)
+    const response = await app.inject({
       method: "GET",
       url: "/missing",
+      headers: { cookie: `${SESSION_COOKIE_NAME}=${session.token}` },
     })
 
     expect(response.statusCode).toBe(404)
@@ -60,12 +91,17 @@ describe("Family Board server", () => {
   })
 
   it("rejects request bodies over the configured limit", async () => {
-    const app = buildTestApp()
+    const { app, database } = buildTestApp()
+    const session = createSession(database.sqlite)
     app.post("/test-body-limit", async () => ({ status: "ok" }))
 
     const response = await app.inject({
       method: "POST",
       url: "/test-body-limit",
+      headers: {
+        cookie: `${SESSION_COOKIE_NAME}=${session.token}`,
+        origin: config.appOrigin,
+      },
       payload: { value: "x".repeat(2_000) },
     })
 

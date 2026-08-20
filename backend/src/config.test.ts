@@ -11,6 +11,9 @@ describe("loadConfig", () => {
       bodyLimitBytes: 32 * 1024,
       logLevel: "info",
       databasePath: "data/family-board.sqlite",
+      appOrigin: "http://localhost:3000",
+      cookieSecure: false,
+      initialAccessCode: undefined,
     })
   })
 
@@ -23,6 +26,8 @@ describe("loadConfig", () => {
         BODY_LIMIT_BYTES: "65536",
         LOG_LEVEL: "warn",
         DATABASE_PATH: "C:/data/family.sqlite",
+        APP_ORIGIN: "https://family.example",
+        INITIAL_ACCESS_CODE: "  exact secret  ",
       }),
     ).toEqual({
       host: "127.0.0.1",
@@ -31,12 +36,34 @@ describe("loadConfig", () => {
       bodyLimitBytes: 65_536,
       logLevel: "warn",
       databasePath: "C:/data/family.sqlite",
+      appOrigin: "https://family.example",
+      cookieSecure: true,
+      initialAccessCode: "  exact secret  ",
     })
   })
 
   it("uses the durable production database path by default", () => {
-    expect(loadConfig({ NODE_ENV: "production" }).databasePath).toBe(
-      "/data/family-board.sqlite",
+    expect(
+      loadConfig({
+        NODE_ENV: "production",
+        APP_ORIGIN: "https://family.example",
+      }).databasePath,
+    ).toBe("/data/family-board.sqlite")
+  })
+
+  it("requires an HTTPS origin in production", () => {
+    expect(() => loadConfig({ NODE_ENV: "production" })).toThrow("APP_ORIGIN")
+    expect(() =>
+      loadConfig({ NODE_ENV: "production", APP_ORIGIN: "http://family.example" }),
+    ).toThrow("HTTPS")
+  })
+
+  it("rejects origins with paths, queries, or credentials", () => {
+    expect(() => loadConfig({ APP_ORIGIN: "https://family.example/board" })).toThrow(
+      "origin",
+    )
+    expect(() => loadConfig({ APP_ORIGIN: "https://user@family.example" })).toThrow(
+      "origin",
     )
   })
 

@@ -41,7 +41,14 @@ function validateStrictTables(sqlite: Database.Database): void {
   }
 }
 
-export function validateDatabaseIntegrity(sqlite: Database.Database): void {
+export interface DatabaseIntegrityOptions {
+  requireAccessCode?: boolean
+}
+
+export function validateDatabaseIntegrity(
+  sqlite: Database.Database,
+  options: DatabaseIntegrityOptions = {},
+): void {
   const quickCheck = sqlite.pragma("quick_check") as Array<{ quick_check: string }>
   requireIntegrity(
     quickCheck.length === 1 && quickCheck[0]?.quick_check === "ok",
@@ -163,7 +170,14 @@ export function validateDatabaseIntegrity(sqlite: Database.Database): void {
       "SELECT id, hash, created_at AS createdAt, updated_at AS updatedAt FROM access_codes",
     )
     .all() as Array<{ id: number; hash: string; createdAt: number; updatedAt: number }>
-  requireIntegrity(accessCodeRows.length <= 1, "access_codes may contain at most one row")
+  requireIntegrity(
+    options.requireAccessCode
+      ? accessCodeRows.length === 1
+      : accessCodeRows.length <= 1,
+    options.requireAccessCode
+      ? "access_codes must contain one valid singleton row"
+      : "access_codes may contain at most one row",
+  )
   const accessCode = accessCodeRows[0]
   if (accessCode !== undefined) {
     requireIntegrity(

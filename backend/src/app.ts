@@ -1,7 +1,14 @@
+import cookie from "@fastify/cookie"
+import rateLimit from "@fastify/rate-limit"
 import Fastify, {
   type FastifyError,
 } from "fastify"
 
+import type { AuthService } from "./auth/auth-service.js"
+import {
+  SESSION_COOKIE_NAME,
+  SESSION_TTL_SECONDS,
+} from "./auth/session.js"
 import type { AppConfig } from "./config.js"
 
 const SCAFFOLDING_PAGE = `<!doctype html>
@@ -36,17 +43,156 @@ function loggerOptions(config: AppConfig) {
   }
 }
 
-export function createApp(config: AppConfig) {
+const PUBLIC_ROUTES = new Set([
+  "GET /api/health",
+  "POST /api/auth/login",
+  "GET /api/auth/session",
+  "POST /api/auth/logout",
+])
+const STATE_CHANGING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"])
+
+function errorResponse(code: string, message: string) {
+  return { error: { code, message } }
+}
+
+export function createApp(config: AppConfig, authService: AuthService) {
   const app = Fastify({
     logger: loggerOptions(config),
     bodyLimit: config.bodyLimitBytes,
-    trustProxy: config.nodeEnvironment === "production",
+    trustProxy:
+      config.nodeEnvironment === "production"
+        ? (_address: string, hop: number) => hop === 0
+        : false,
+  })
+
+  app.register(cookie)
+  app.register(rateLimit, {
+    global: false,
+    errorResponseBuilder: () =>
+      errorResponse(
+        "TOO_MANY_REQUESTS",
+        "Too many authentication attempts. Try again later.",
+      ),
+  })
+
+  app.addHook("onRequest", async (request, reply) => {
+    reply.header("cache-control", "no-store")
+    const origin = request.headers.origin
+    if (origin !== undefined && origin !== config.appOrigin) {
+      return reply
+        .code(403)
+        .send(errorResponse("ORIGIN_NOT_ALLOWED", "Request origin is not allowed."))
+    }
+    if (STATE_CHANGING_METHODS.has(request.method) && origin !== config.appOrigin) {
+      return reply
+        .code(403)
+        .send(errorResponse("ORIGIN_REQUIRED", "A same-origin request is required."))
+    }
+  })
+
+  app.addHook("preHandler", async (request, reply) => {
+    const routeKey = `${request.method} ${request.routeOptions.url}`
+    if (PUBLIC_ROUTES.has(routeKey)) return
+
+    const token = request.cookies[SESSION_COOKIE_NAME]
+    if (!authService.sessionIsValid(token)) {
+      return reply
+        .code(401)
+        .send(errorResponse("AUTHENTICATION_REQUIRED", "Authentication is required."))
+    }
   })
 
   app.get("/api/health", async (_request, reply) => {
     return reply
       .header("cache-control", "no-store")
       .send({ status: "ok" })
+  })
+
+  let checkFailedSignInLimit:
+    | ReturnType<typeof app.createRateLimit>
+    | undefined
+
+  app.post("/api/auth/login", async (request, reply) => {
+    checkFailedSignInLimit ??= app.createRateLimit({
+      max: 5,
+      timeWindow: "15 minutes",
+    })
+    const rateLimitStatus = await checkFailedSignInLimit(request, {
+      increment: false,
+    })
+    if (!rateLimitStatus.isAllowed && rateLimitStatus.isExceeded) {
+      return reply.code(429).send(
+        errorResponse(
+          "TOO_MANY_REQUESTS",
+          "Too many authentication attempts. Try again later.",
+        ),
+      )
+    }
+
+    const body = request.body
+    const accessCode =
+      typeof body === "object" && body !== null && "accessCode" in body
+        ? (body as { accessCode: unknown }).accessCode
+        : undefined
+
+    if (typeof accessCode !== "string") {
+      const failedAttempt = await checkFailedSignInLimit(request)
+      if (!failedAttempt.isAllowed && failedAttempt.isExceeded) {
+        return reply.code(429).send(
+          errorResponse(
+            "TOO_MANY_REQUESTS",
+            "Too many authentication attempts. Try again later.",
+          ),
+        )
+      }
+      return reply
+        .code(401)
+        .send(errorResponse("AUTHENTICATION_FAILED", "Authentication failed."))
+    }
+
+    const session = await authService.signIn(accessCode)
+    if (session === undefined) {
+      const failedAttempt = await checkFailedSignInLimit(request)
+      if (!failedAttempt.isAllowed && failedAttempt.isExceeded) {
+        return reply.code(429).send(
+          errorResponse(
+            "TOO_MANY_REQUESTS",
+            "Too many authentication attempts. Try again later.",
+          ),
+        )
+      }
+      return reply
+        .code(401)
+        .send(errorResponse("AUTHENTICATION_FAILED", "Authentication failed."))
+    }
+
+    return reply
+      .setCookie(SESSION_COOKIE_NAME, session.token, {
+        path: "/",
+        httpOnly: true,
+        secure: config.cookieSecure,
+        sameSite: "strict",
+        maxAge: SESSION_TTL_SECONDS,
+        expires: new Date(session.expiresAt),
+      })
+      .send({ authenticated: true })
+  })
+
+  app.get("/api/auth/session", async (request) => ({
+    authenticated: authService.sessionIsValid(request.cookies[SESSION_COOKIE_NAME]),
+  }))
+
+  app.post("/api/auth/logout", async (request, reply) => {
+    authService.signOut(request.cookies[SESSION_COOKIE_NAME])
+    return reply
+      .clearCookie(SESSION_COOKIE_NAME, {
+        path: "/",
+        httpOnly: true,
+        secure: config.cookieSecure,
+        sameSite: "strict",
+      })
+      .code(204)
+      .send()
   })
 
   app.get("/", async (_request, reply) => {
@@ -79,6 +225,15 @@ export function createApp(config: AppConfig) {
           message: "The request body is too large.",
         },
       })
+    }
+
+    if (statusCode === 429) {
+      return reply.code(429).send(
+        errorResponse(
+          "TOO_MANY_REQUESTS",
+          "Too many authentication attempts. Try again later.",
+        ),
+      )
     }
 
     if (statusCode >= 400 && statusCode < 500) {

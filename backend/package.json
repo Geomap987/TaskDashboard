@@ -13,9 +13,14 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --import tsx src/scripts/migrate.ts",
+    "access-code:rotate": "node --import tsx src/scripts/rotate-access-code.ts",
+    "access-code:recover": "node --import tsx src/scripts/recover-access-code.ts",
     "start": "node dist/server.js"
   },
   "dependencies": {
+    "@fastify/cookie": "11.1.2",
+    "@fastify/rate-limit": "11.2.0",
+    "argon2": "0.45.1",
     "better-sqlite3": "13.0.3",
     "drizzle-orm": "0.45.2",
     "fastify": "5.12.1"

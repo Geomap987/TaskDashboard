@@ -11,6 +11,9 @@ export interface AppConfig {
   bodyLimitBytes: number
   logLevel: LogLevel
   databasePath: string
+  appOrigin: string
+  cookieSecure: boolean
+  initialAccessCode: string | undefined
 }
 
 const DEFAULT_PORT = 3000
@@ -60,13 +63,31 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env): AppCon
     NODE_ENVIRONMENTS,
     "development",
   )
-  const databasePath =
-    environment.DATABASE_PATH?.trim() ||
-    (nodeEnvironment === "production" ? "/data/family-board.sqlite" : "data/family-board.sqlite")
+  const databasePath = loadDatabasePath(environment)
+  const port = parseIntegerInRange("PORT", environment.PORT, DEFAULT_PORT, 1, 65_535)
+  const configuredOrigin = environment.APP_ORIGIN?.trim()
+  if (nodeEnvironment === "production" && !configuredOrigin) {
+    throw new Error("APP_ORIGIN is required in production")
+  }
+
+  const originUrl = new URL(configuredOrigin || `http://localhost:${port}`)
+  if (
+    originUrl.username !== "" ||
+    originUrl.password !== "" ||
+    originUrl.pathname !== "/" ||
+    originUrl.search !== "" ||
+    originUrl.hash !== "" ||
+    !["http:", "https:"].includes(originUrl.protocol)
+  ) {
+    throw new Error("APP_ORIGIN must contain only an HTTP or HTTPS origin")
+  }
+  if (nodeEnvironment === "production" && originUrl.protocol !== "https:") {
+    throw new Error("APP_ORIGIN must use HTTPS in production")
+  }
 
   return {
     host,
-    port: parseIntegerInRange("PORT", environment.PORT, DEFAULT_PORT, 1, 65_535),
+    port,
     nodeEnvironment,
     bodyLimitBytes: parseIntegerInRange(
       "BODY_LIMIT_BYTES",
@@ -77,5 +98,17 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env): AppCon
     ),
     logLevel: parseChoice("LOG_LEVEL", environment.LOG_LEVEL, LOG_LEVELS, "info"),
     databasePath,
+    appOrigin: originUrl.origin,
+    cookieSecure: nodeEnvironment === "production",
+    initialAccessCode: environment.INITIAL_ACCESS_CODE,
   }
+}
+
+export function loadDatabasePath(environment: NodeJS.ProcessEnv = process.env): string {
+  return (
+    environment.DATABASE_PATH?.trim() ||
+    (environment.NODE_ENV === "production"
+      ? "/data/family-board.sqlite"
+      : "data/family-board.sqlite")
+  )
 }
