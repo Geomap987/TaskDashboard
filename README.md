@@ -1,9 +1,9 @@
 # Family Board
 
-A small shared family task board. The current backend scaffold uses Node.js 24,
-TypeScript, and Fastify. Persistent SQLite storage and authentication are added
-in later phases of `PLAN.md`; the existing frontend still keeps board data in
-memory for now.
+A small shared family task board. The backend uses Node.js 24, TypeScript,
+Fastify, Drizzle, and SQLite. It now creates and preserves the database, while
+the existing frontend still keeps board data in memory until API integration.
+Authentication is added in a later phase of `PLAN.md`.
 
 ## Run locally
 
@@ -21,6 +21,14 @@ npm.cmd --prefix backend run dev
 
 The server is available at `http://localhost:3000`; its health endpoint is
 `http://localhost:3000/api/health`.
+
+The first backend start migrates `backend/data/family-board.sqlite` and seeds
+the family board once. Override the path with `DATABASE_PATH`. To migrate and
+validate without starting the HTTP server, run:
+
+```powershell
+npm.cmd --prefix backend run db:migrate
+```
 
 Frontend:
 
@@ -56,7 +64,7 @@ user explicitly approves them, as described in `PLAN.md`.
 
 ```sh
 docker build -t family-board .
-docker run --rm -p 3000:3000 family-board
+docker run --rm -p 3000:3000 -v family-board-data:/data family-board
 ```
 
 In Windows PowerShell, replace `npm` with `npm.cmd` in these commands.

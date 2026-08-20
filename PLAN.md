@@ -65,25 +65,25 @@
 
 ### Work
 
-- [ ] Design the minimal SQLite data model required by `AGENTS.md`, covering the single board, exactly four ordered columns, ordered tasks, board versioning, the shared access-code hash, and server-side sessions.
-- [ ] Define primary keys, foreign keys, uniqueness rules, ordering fields, timestamps where genuinely useful, and constraints that preserve a valid single-board state.
-- [ ] Document the proposed schema in a concise JSON review artifact.
-- [ ] Document migration, seed, persistence, backup, and restore behavior.
-- [ ] Present the database design for user review and obtain explicit schema approval before implementing it.
-- [ ] Implement the approved schema with Drizzle TypeScript definitions.
-- [ ] Create committed Drizzle migrations; do not rely on runtime schema synchronization.
-- [ ] Run migrations automatically and safely during startup.
-- [ ] Seed the family-friendly dummy board only when the database is created for the first time.
-- [ ] Ensure later restarts and deployments never reset existing board data to sample data.
-- [ ] Configure SQLite pragmas appropriate for integrity and a small single-instance deployment, including foreign-key enforcement and a bounded busy timeout.
+- [x] Design the minimal SQLite data model required by `AGENTS.md`, covering the single board, exactly four ordered columns, ordered tasks, board versioning, the shared access-code hash, and server-side sessions.
+- [x] Define primary keys, foreign keys, uniqueness rules, ordering fields, timestamps where genuinely useful, and constraints that preserve a valid single-board state.
+- [x] Document the proposed schema in a concise JSON review artifact.
+- [x] Document migration, seed, persistence, backup, and restore behavior.
+- [x] Present the database design for user review and obtain explicit schema approval before implementing it.
+- [x] Implement the approved schema with Drizzle TypeScript definitions.
+- [x] Create committed Drizzle migrations; do not rely on runtime schema synchronization.
+- [x] Run migrations automatically and safely during startup.
+- [x] Seed the family-friendly dummy board only when the database is created for the first time.
+- [x] Ensure later restarts and deployments never reset existing board data to sample data.
+- [x] Configure SQLite pragmas appropriate for integrity and a small single-instance deployment, including foreign-key enforcement and a bounded busy timeout.
 
 ### Verification
 
-- [ ] Test migration from an empty database.
-- [ ] Test first-run seeding.
-- [ ] Test that a second startup preserves edits and does not seed again.
-- [ ] Test relevant database constraints and transaction rollback behavior.
-- [ ] Do not run Playwright or any E2E browser tests.
+- [x] Test migration from an empty database.
+- [x] Test first-run seeding.
+- [x] Test that a second startup preserves edits and does not seed again.
+- [x] Test relevant database constraints and transaction rollback behavior.
+- [x] Do not run Playwright or any E2E browser tests.
 
 ### Success Criteria
 

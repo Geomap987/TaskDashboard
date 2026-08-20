@@ -1,3 +1,8 @@
-process.stdout.write(
-  "No database migrations are configured yet. Database work begins in Phase 2.\n",
-)
+import { loadConfig } from "../config.js"
+import { initializeDatabase } from "../database/database.js"
+
+const config = loadConfig()
+const database = initializeDatabase({ databasePath: config.databasePath })
+database.close()
+
+process.stdout.write(`Database is migrated and ready at ${database.path}\n`)

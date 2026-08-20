@@ -10,6 +10,7 @@ describe("loadConfig", () => {
       nodeEnvironment: "development",
       bodyLimitBytes: 32 * 1024,
       logLevel: "info",
+      databasePath: "data/family-board.sqlite",
     })
   })
 
@@ -21,6 +22,7 @@ describe("loadConfig", () => {
         NODE_ENV: "production",
         BODY_LIMIT_BYTES: "65536",
         LOG_LEVEL: "warn",
+        DATABASE_PATH: "C:/data/family.sqlite",
       }),
     ).toEqual({
       host: "127.0.0.1",
@@ -28,7 +30,14 @@ describe("loadConfig", () => {
       nodeEnvironment: "production",
       bodyLimitBytes: 65_536,
       logLevel: "warn",
+      databasePath: "C:/data/family.sqlite",
     })
+  })
+
+  it("uses the durable production database path by default", () => {
+    expect(loadConfig({ NODE_ENV: "production" }).databasePath).toBe(
+      "/data/family-board.sqlite",
+    )
   })
 
   it.each([

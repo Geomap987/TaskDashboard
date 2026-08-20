@@ -9,6 +9,7 @@ const config: AppConfig = {
   nodeEnvironment: "test",
   bodyLimitBytes: 1_024,
   logLevel: "silent",
+  databasePath: ":memory:",
 }
 
 const openApps: ReturnType<typeof createApp>[] = []

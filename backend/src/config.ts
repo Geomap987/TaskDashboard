@@ -10,6 +10,7 @@ export interface AppConfig {
   nodeEnvironment: NodeEnvironment
   bodyLimitBytes: number
   logLevel: LogLevel
+  databasePath: string
 }
 
 const DEFAULT_PORT = 3000
@@ -53,16 +54,20 @@ function parseChoice<const Choices extends readonly string[]>(
 
 export function loadConfig(environment: NodeJS.ProcessEnv = process.env): AppConfig {
   const host = environment.HOST?.trim() || "0.0.0.0"
+  const nodeEnvironment = parseChoice(
+    "NODE_ENV",
+    environment.NODE_ENV,
+    NODE_ENVIRONMENTS,
+    "development",
+  )
+  const databasePath =
+    environment.DATABASE_PATH?.trim() ||
+    (nodeEnvironment === "production" ? "/data/family-board.sqlite" : "data/family-board.sqlite")
 
   return {
     host,
     port: parseIntegerInRange("PORT", environment.PORT, DEFAULT_PORT, 1, 65_535),
-    nodeEnvironment: parseChoice(
-      "NODE_ENV",
-      environment.NODE_ENV,
-      NODE_ENVIRONMENTS,
-      "development",
-    ),
+    nodeEnvironment,
     bodyLimitBytes: parseIntegerInRange(
       "BODY_LIMIT_BYTES",
       environment.BODY_LIMIT_BYTES,
@@ -71,5 +76,6 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env): AppCon
       1_048_576,
     ),
     logLevel: parseChoice("LOG_LEVEL", environment.LOG_LEVEL, LOG_LEVELS, "info"),
+    databasePath,
   }
 }

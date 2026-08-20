@@ -1,8 +1,14 @@
-FROM node:24.14.0-alpine AS dependencies
+FROM node:24.14.0-alpine AS dependency-base
 
 WORKDIR /app/backend
 COPY backend/package.json backend/package-lock.json ./
+RUN apk add --no-cache python3 make g++
+
+FROM dependency-base AS dependencies
 RUN npm ci
+
+FROM dependency-base AS production-dependencies
+RUN npm ci --omit=dev && npm cache clean --force
 
 FROM dependencies AS build
 
@@ -17,9 +23,13 @@ ENV HOST=0.0.0.0
 ENV PORT=3000
 
 WORKDIR /app/backend
+RUN apk add --no-cache libstdc++
 COPY backend/package.json backend/package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+COPY --from=production-dependencies /app/backend/node_modules ./node_modules
 COPY --from=build /app/backend/dist ./dist
+COPY backend/drizzle ./drizzle
+
+RUN mkdir -p /data && chown node:node /data
 
 USER node
 EXPOSE 3000

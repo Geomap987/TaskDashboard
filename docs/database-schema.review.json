@@ -1,0 +1,399 @@
+{
+  "documentStatus": "approved-and-implemented-for-phase-2",
+  "sourceOfTruthRoles": {
+    "reviewDocuments": "This JSON file and database-design.md explain the approved design but never modify a database.",
+    "drizzleTypeScriptSchema": "Defines the application's current table and column model, relations, inferred TypeScript types, and reusable query metadata. It must match the latest committed migration.",
+    "committedMigrations": "The ordered SQL migration files are the executable and historical source of truth for creating and upgrading physical databases. Runtime startup applies these files; it never uses schema push or automatic synchronization."
+  },
+  "database": {
+    "engine": "SQLite",
+    "minimumVersionIfStrictIsEnabled": "3.37.0",
+    "productionPath": "/data/family-board.sqlite",
+    "deploymentModel": "one application instance",
+    "timestamps": "UTC Unix milliseconds",
+    "pragmas": {
+      "foreign_keys": "ON",
+      "journal_mode": "WAL",
+      "busy_timeout": 5000,
+      "synchronous": "NORMAL"
+    },
+    "strictTables": {
+      "recommendation": "Use STRICT for all six application tables.",
+      "benefits": [
+        "Rejects values that cannot be losslessly converted to each declared INTEGER, TEXT, or BLOB type.",
+        "Allows integrity checks to detect stored values with the wrong type.",
+        "Fits this schema because it requires only INTEGER, TEXT, and BLOB storage classes."
+      ],
+      "tradeoffs": [
+        "Every runtime and maintenance client must understand SQLite STRICT tables.",
+        "The implementation must verify the bundled SQLite library is at least version 3.37.0.",
+        "If Drizzle cannot express the table option directly, the committed SQL migration must add STRICT explicitly."
+      ],
+      "implementationDecision": "Applied to all six application tables after local, automated, and Docker runtime compatibility checks."
+    }
+  },
+  "limits": {
+    "boardCount": 1,
+    "columnCount": 4,
+    "columnNameUnicodeCodePoints": 30,
+    "taskTitleUnicodeCodePoints": 80,
+    "taskDetailsUnicodeCodePoints": 600
+  },
+  "canonicalTextRules": {
+    "appliesTo": ["board_columns.name", "tasks.title", "tasks.details"],
+    "serverPipeline": [
+      "Require a JavaScript string.",
+      "Normalize to Unicode NFC.",
+      "Trim leading and trailing characters using ECMAScript String.prototype.trim().",
+      "Reject U+0000 anywhere in the result.",
+      "Count Unicode code points with Array.from(value).length, not UTF-16 code units or UTF-8 bytes.",
+      "Validate the applicable minimum and maximum, then store exactly this canonical value."
+    ],
+    "detailsBehavior": "Canonical task details may be an empty string.",
+    "databaseBackstop": "SQLite length(TEXT) enforces code-point limits and instr(value, char(0)) = 0 rejects U+0000. CHECK(value = trim(value)) additionally rejects surrounding U+0020 spaces; broader Unicode trimming is server-maintained.",
+    "columnDuplicateRule": "The server derives a comparison key by calling JavaScript toLowerCase() on the canonical NFC column name and rejects a key already used by another column. SQLite NOCASE uniqueness remains an additional ASCII-case-insensitive backstop.",
+    "accessCodeException": "Access codes are opaque secrets and are never trimmed or Unicode-normalized."
+  },
+  "invariants": [
+    "The application has exactly one board and its numeric ID is always 1.",
+    "The board has exactly four columns at positions 0 through 3.",
+    "Column names are canonical, non-empty, within 30 Unicode code points, and unique without regard to case.",
+    "Task titles are canonical, non-empty, and within 80 Unicode code points; canonical task details may be empty and are within 600 code points.",
+    "Task positions are non-negative and unique within a column.",
+    "Task-position contiguity is maintained and verified by application transactions and startup checks; it is not enforced by a database constraint or trigger.",
+    "Every committed board mutation increments the singleton board version exactly once.",
+    "Seed data is inserted only when the permanent initialization marker is absent.",
+    "Session cookies contain opaque random tokens; the database stores only SHA-256 token hashes.",
+    "Access codes are never stored directly; only an Argon2id encoded hash is stored."
+  ],
+  "tables": [
+    {
+      "name": "app_metadata",
+      "recommendedTableOption": "STRICT",
+      "purpose": "Permanent marker proving that first-run initialization has completed.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKey": true,
+          "constraints": ["value equals 1"]
+        },
+        {
+          "name": "initialized_at",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": ["value is greater than 0"]
+        }
+      ]
+    },
+    {
+      "name": "boards",
+      "recommendedTableOption": "STRICT",
+      "purpose": "The single family board and its optimistic-concurrency counter; versions are counters, not snapshots or history rows.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKey": true,
+          "constraints": ["value equals 1"]
+        },
+        {
+          "name": "version",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": 1,
+          "constraints": ["value is at least 1"]
+        },
+        {
+          "name": "created_at",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": ["value is greater than 0"]
+        },
+        {
+          "name": "updated_at",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": ["value is greater than 0", "value is greater than or equal to created_at"]
+        }
+      ]
+    },
+    {
+      "name": "board_columns",
+      "recommendedTableOption": "STRICT",
+      "purpose": "The four ordered, renameable columns.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKey": true,
+          "constraints": ["length is between 1 and 100 Unicode code points", "contains no U+0000"]
+        },
+        {
+          "name": "board_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": 1,
+          "foreignKey": "boards.id ON DELETE RESTRICT",
+          "constraints": ["value equals 1"]
+        },
+        {
+          "name": "name",
+          "type": "TEXT COLLATE NOCASE",
+          "nullable": false,
+          "constraints": [
+            "length is between 1 and 30 Unicode code points",
+            "contains no U+0000",
+            "value equals SQLite trim(value) as an ASCII-space backstop"
+          ]
+        },
+        {
+          "name": "position",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": ["value is between 0 and 3"]
+        }
+      ],
+      "uniqueConstraints": [
+        ["board_id", "name"],
+        ["board_id", "position"]
+      ]
+    },
+    {
+      "name": "tasks",
+      "recommendedTableOption": "STRICT",
+      "purpose": "Ordered tasks belonging to board columns.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKey": true,
+          "constraints": ["length is between 1 and 100 Unicode code points", "contains no U+0000"]
+        },
+        {
+          "name": "column_id",
+          "type": "TEXT",
+          "nullable": false,
+          "foreignKey": "board_columns.id ON DELETE RESTRICT"
+        },
+        {
+          "name": "title",
+          "type": "TEXT",
+          "nullable": false,
+          "constraints": [
+            "length is between 1 and 80 Unicode code points",
+            "contains no U+0000",
+            "value equals SQLite trim(value) as an ASCII-space backstop"
+          ]
+        },
+        {
+          "name": "details",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "",
+          "constraints": [
+            "length is at most 600 Unicode code points",
+            "contains no U+0000",
+            "value equals SQLite trim(value) as an ASCII-space backstop"
+          ]
+        },
+        {
+          "name": "position",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": ["value is at least 0"]
+        },
+        {
+          "name": "created_at",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": ["value is greater than 0"]
+        },
+        {
+          "name": "updated_at",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": ["value is greater than 0", "value is greater than or equal to created_at"]
+        }
+      ],
+      "uniqueConstraints": [["column_id", "position"]],
+      "contiguity": "Application-maintained. The database prevents negative and duplicate positions but does not prove that positions are gap-free."
+    },
+    {
+      "name": "access_codes",
+      "recommendedTableOption": "STRICT",
+      "purpose": "The singleton Argon2id encoded hash for the shared access code.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKey": true,
+          "constraints": ["value equals 1"]
+        },
+        {
+          "name": "hash",
+          "type": "TEXT",
+          "nullable": false,
+          "constraints": ["length is between 1 and 255 characters", "contains no U+0000"]
+        },
+        {
+          "name": "created_at",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": ["value is greater than 0"]
+        },
+        {
+          "name": "updated_at",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": ["value is greater than 0", "value is greater than or equal to created_at"]
+        }
+      ],
+      "phase2State": "The table exists but may contain zero rows.",
+      "phase3State": "Authentication startup initializes exactly one row if absent, then requires exactly one row."
+    },
+    {
+      "name": "sessions",
+      "recommendedTableOption": "STRICT",
+      "purpose": "Finite server-side sessions for the shared access code.",
+      "columns": [
+        {
+          "name": "token_hash",
+          "type": "BLOB",
+          "nullable": false,
+          "primaryKey": true,
+          "constraints": ["length is exactly 32 bytes"]
+        },
+        {
+          "name": "created_at",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": ["value is greater than 0"]
+        },
+        {
+          "name": "expires_at",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": ["value is greater than created_at"]
+        }
+      ],
+      "indexes": [
+        {
+          "columns": ["expires_at"],
+          "reason": "Required for bounded expired-session cleanup."
+        }
+      ]
+    }
+  ],
+  "optimisticConcurrency": {
+    "clientInput": "Every board mutation supplies expectedVersion from the last board response.",
+    "transactionMode": "BEGIN IMMEDIATE",
+    "algorithm": [
+      "Validate and canonicalize the request without opening a transaction.",
+      "Execute BEGIN IMMEDIATE on one connection, respecting the configured 5-second busy timeout.",
+      "Execute UPDATE boards SET version = version + 1, updated_at = :now WHERE id = 1 AND version = :expectedVersion RETURNING version.",
+      "If the conditional update returns no row, execute ROLLBACK and return HTTP 409 with instructions for the client to reload authoritative board state.",
+      "If it returns one row, perform the requested mutation and all ordering work on the same connection and transaction.",
+      "Validate affected ordering invariants before COMMIT.",
+      "On any validation, SQL, or integrity failure, explicitly ROLLBACK; the conditional version increment is rolled back with the mutation.",
+      "After COMMIT, return and publish the new version. Never publish an SSE event before COMMIT."
+    ],
+    "busyBehavior": "SQLITE_BUSY after the bounded wait is a retryable availability error, not a version conflict.",
+    "historyBehavior": "Incrementing version updates the same singleton row; it does not create board snapshots or activity history."
+  },
+  "temporaryPositionReorder": {
+    "appliesTo": "Moves within a column, moves between columns, and position compaction after deletion.",
+    "targetIndexMeaning": "For a move, targetIndex is an integer from 0 through the destination-list length after removing the moved task when source and destination are the same.",
+    "algorithm": [
+      "Run only after the board-version conditional update has succeeded inside the same BEGIN IMMEDIATE transaction.",
+      "Load every task in the affected source and destination columns ordered by position and then id. Reject missing tasks, columns, invalid targetIndex values, or non-contiguous preexisting positions.",
+      "Build the exact final ordered task-ID arrays in memory. For a same-column move, remove the task first and then insert it at targetIndex. For a cross-column move, remove it from the source list and insert it in the destination list.",
+      "Let affectedCount be the number of existing tasks in the union of affected columns. Read the maximum task position in the database and set tempBase = maxPosition + affectedCount + 1, aborting safely if this could exceed SQLite's signed 64-bit integer range.",
+      "Assign each existing affected task a globally unique temporary position tempBase + ordinal while leaving its current column_id unchanged. All temporary values are non-negative and cannot collide with final positions or one another.",
+      "For deletion, delete the staged task. For a cross-column move, update the moved task's column_id. Then assign every remaining affected task its final column_id and contiguous zero-based position. Update updated_at only on tasks whose column or position changed.",
+      "For task creation, append directly at the current destination count; no temporary staging is needed unless an insertion-at-index feature is added later.",
+      "Before COMMIT, query each affected column and require positions to equal exactly 0 through count - 1 with no gaps. Any failure rolls back all temporary positions and the board-version increment."
+    ],
+    "databaseGuarantee": "CHECK(position >= 0) and UNIQUE(column_id, position) prevent negative or duplicate positions.",
+    "applicationGuarantee": "Only application logic and startup integrity validation guarantee gap-free contiguous positions; no trigger enforces contiguity."
+  },
+  "migrationRules": {
+    "sequence": "Committed forward-only migrations run before seed and startup integrity validation.",
+    "unseededTolerance": [
+      "Every migration must succeed when all prior schemas exist but app_metadata, boards, board_columns, tasks, access_codes, and sessions contain no application rows.",
+      "A migration must not assume singleton or seed rows exist.",
+      "Data migrations must guard row-dependent work with existence checks and become a safe no-op on an unseeded database.",
+      "Migrations do not insert sample board data or the initialization marker; seeding remains a separate post-migration transaction.",
+      "Migration tests cover both an unseeded database and an already seeded database."
+    ]
+  },
+  "startupIntegrityValidation": {
+    "failurePolicy": "Stop startup with a safe error. Never auto-repair, delete, or reseed inconsistent data.",
+    "checks": [
+      "PRAGMA quick_check returns exactly ok and PRAGMA foreign_key_check returns no rows.",
+      "Exactly one app_metadata row exists with id 1 and a positive initialized_at timestamp after seeding.",
+      "Exactly one boards row exists with id 1, version at least 1, positive timestamps, and updated_at greater than or equal to created_at.",
+      "Exactly four board_columns rows reference board 1 and occupy positions 0, 1, 2, and 3 exactly once.",
+      "Every column ID and canonical name satisfies code-point, U+0000, trim, and duplicate-name rules under the server's Unicode comparison.",
+      "Every task references one of the four columns and satisfies ID, canonical text, code-point, U+0000, and timestamp rules.",
+      "For each column independently, task positions are exactly the integers 0 through count - 1; an empty column is valid.",
+      "During Phase 2, access_codes may contain zero or one valid singleton row. After Phase 3 initialization, exactly one valid Argon2id encoded hash row is required.",
+      "Every session token_hash is exactly 32 bytes and every expires_at value is greater than created_at. Expired rows may be removed but are not treated as corruption."
+    ]
+  },
+  "phase3AuthenticationLifecycle": {
+    "accessCodeInput": "Access codes are opaque, are not trimmed or normalized, reject U+0000, and are read only from a deployment secret or hidden interactive prompt.",
+    "initialization": [
+      "After migrations and board seeding, read the initial access code from the deployment secret without logging it.",
+      "If access_codes already contains id 1, ignore the initialization secret and never replace the stored hash during ordinary startup.",
+      "If the row is absent, require the secret, validate it, hash it with Argon2id outside the write transaction, then BEGIN IMMEDIATE and recheck that the row is still absent before inserting id 1 with equal created_at and updated_at values.",
+      "Store the standard encoded Argon2id string so algorithm, salt, and work parameters remain attached to the hash."
+    ],
+    "rotation": [
+      "A normal rotation command runs only in an authenticated deployment shell and reads the current code, new code, and new-code confirmation from hidden prompts. Codes are never command-line arguments.",
+      "Verify the current code against the observed stored Argon2id hash and hash the new code before opening the write transaction.",
+      "BEGIN IMMEDIATE, conditionally update access_codes where id = 1 and hash equals the observed hash, set updated_at to now, and require exactly one changed row.",
+      "Delete all sessions in the same transaction and COMMIT. If the conditional update fails or any step errors, ROLLBACK without changing the code or sessions.",
+      "A separately named recovery mode may skip current-code verification only from an authenticated deployment shell, requires an explicit typed confirmation, reads the new code through hidden prompts, and also deletes every session transactionally.",
+      "Logs may record only that initialization, rotation, or recovery succeeded or failed; they never include raw codes, hashes, salts, prompt input, or session tokens."
+    ],
+    "sessionTokens": [
+      "Generate 32 random bytes with Node.js crypto.randomBytes for 256 bits of entropy.",
+      "Encode the raw token as unpadded base64url for the cookie and hash the raw 32 bytes with SHA-256 for the database primary key.",
+      "If insertion reports the extremely unlikely primary-key collision, discard the token and generate a new one.",
+      "Store a fixed 30-day absolute expiration; do not silently extend it on each request.",
+      "On authentication, strictly decode the cookie to exactly 32 bytes, hash it, and look up the hash. Never store or log the raw cookie value.",
+      "Logout deletes that hash; expiration cleanup uses the expires_at index; rotation and recovery delete all session rows."
+    ]
+  },
+  "seed": {
+    "board": {
+      "id": 1,
+      "version": 1
+    },
+    "columns": [
+      { "id": "to-do", "name": "To Do", "position": 0 },
+      { "id": "doing", "name": "Doing", "position": 1 },
+      { "id": "check-together", "name": "Check Together", "position": 2 },
+      { "id": "done", "name": "Done", "position": 3 }
+    ],
+    "taskTitlesByColumn": {
+      "to-do": ["Feed the cat", "Set the table", "Put clean clothes away"],
+      "doing": ["Water the plants", "Tidy the reading corner"],
+      "check-together": ["Pack the school bag"],
+      "done": ["Put toys away", "Sort the recycling"]
+    },
+    "initializationMarkerWritten": "last, in the same transaction as all seed rows"
+  },
+  "explicitlyExcluded": [
+    "additional tables",
+    "triggers enforcing the four-column invariant",
+    "cascade deletes",
+    "indexes other than primary keys, required unique constraints, and sessions.expires_at"
+  ]
+}
