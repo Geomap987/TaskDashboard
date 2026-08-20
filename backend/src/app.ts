@@ -11,6 +11,7 @@ import {
   SESSION_TTL_SECONDS,
 } from "./auth/session.js"
 import { BoardApiError } from "./board/errors.js"
+import { BoardEventHub } from "./board/board-events.js"
 import { BoardService } from "./board/board-service.js"
 import { registerBoardRoutes } from "./board/routes.js"
 import type { AppConfig } from "./config.js"
@@ -49,8 +50,15 @@ export function createApp(
   config: AppConfig,
   authService: AuthService,
   boardService: BoardService,
-  frontendRootPath?: string,
+  options: {
+    frontendRootPath?: string | undefined
+    boardEvents?: BoardEventHub
+    sessionValidationIntervalMs?: number
+  } = {},
 ) {
+  const boardEvents = options.boardEvents ?? new BoardEventHub()
+  const sessionValidationIntervalMs =
+    options.sessionValidationIntervalMs ?? 15_000
   const app = Fastify({
     logger: loggerOptions(config),
     bodyLimit: config.bodyLimitBytes,
@@ -69,9 +77,9 @@ export function createApp(
         "Too many authentication attempts. Try again later.",
       ),
   })
-  if (frontendRootPath !== undefined) {
+  if (options.frontendRootPath !== undefined) {
     app.register(fastifyStatic, {
-      root: frontendRootPath,
+      root: options.frontendRootPath,
       prefix: "/",
       index: false,
       immutable: true,
@@ -190,7 +198,9 @@ export function createApp(
   }))
 
   app.post("/api/auth/logout", async (request, reply) => {
-    authService.signOut(request.cookies[SESSION_COOKIE_NAME])
+    const sessionToken = request.cookies[SESSION_COOKIE_NAME]
+    authService.signOut(sessionToken)
+    boardEvents.closeSession(sessionToken)
     return reply
       .clearCookie(SESSION_COOKIE_NAME, {
         path: "/",
@@ -202,9 +212,9 @@ export function createApp(
       .send()
   })
 
-  registerBoardRoutes(app, boardService)
+  registerBoardRoutes(app, boardService, boardEvents, authService)
 
-  if (frontendRootPath !== undefined) {
+  if (options.frontendRootPath !== undefined) {
     app.get("/", async (_request, reply) =>
       reply
         .header("cache-control", "no-store")
@@ -214,7 +224,7 @@ export function createApp(
 
   app.setNotFoundHandler(async (request, reply) => {
     if (
-      frontendRootPath !== undefined &&
+      options.frontendRootPath !== undefined &&
       (request.method === "GET" || request.method === "HEAD") &&
       !request.url.startsWith("/api/")
     ) {
@@ -285,6 +295,18 @@ export function createApp(
         message: "An unexpected error occurred.",
       },
     })
+  })
+
+  const sessionValidationTimer = setInterval(() => {
+    boardEvents.closeInvalidSessions((sessionToken) =>
+      authService.sessionIsValid(sessionToken),
+    )
+    boardEvents.keepAlive()
+  }, sessionValidationIntervalMs)
+  sessionValidationTimer.unref()
+  app.addHook("preClose", async () => {
+    clearInterval(sessionValidationTimer)
+    boardEvents.closeAll()
   })
 
   return app

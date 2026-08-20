@@ -35,7 +35,11 @@ async function start(): Promise<void> {
       config,
       new AuthService(database.sqlite),
       new BoardService(database.db),
-      existsSync(FRONTEND_DIST_PATH) ? FRONTEND_DIST_PATH : undefined,
+      {
+        frontendRootPath: existsSync(FRONTEND_DIST_PATH)
+          ? FRONTEND_DIST_PATH
+          : undefined,
+      },
     )
 
     app.addHook("onClose", async () => {

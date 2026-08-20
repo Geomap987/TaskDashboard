@@ -41,7 +41,7 @@ function buildTestApp(
     { ...config, ...overrides },
     new AuthService(database.sqlite),
     new BoardService(database.db),
-    frontendRootPath,
+    { frontendRootPath },
   )
   openTestApps.push({ app, database })
   return { app, database }
