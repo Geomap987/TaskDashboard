@@ -238,20 +238,20 @@
 
 ### Work Before E2E Approval
 
-- [ ] Confirm that Phases 1-7 and their non-E2E checks are complete.
-- [ ] Review the prepared Playwright coverage against every relevant requirement in `AGENTS.md`.
-- [ ] Confirm that tests cover sign-in, rejected sign-in, sign-out, initial seeded data, task creation, validation, editing, confirmed deletion, canceled deletion, inline column renaming, duplicate-name rejection, drag and drop, the **Move Task** control, persistence after refresh, and live updates between browsers.
-- [ ] Confirm that desktop and representative mobile viewports are included.
-- [ ] Stop and request the user's explicit approval to run E2E tests.
+- [x] Confirm that Phases 1-7 and their non-E2E checks are complete.
+- [x] Review the prepared Playwright coverage against every relevant requirement in `AGENTS.md`.
+- [x] Confirm that tests cover sign-in, rejected sign-in, sign-out, initial seeded data, task creation, validation, editing, confirmed deletion, canceled deletion, inline column renaming, duplicate-name rejection, drag and drop, the **Move Task** control, persistence after refresh, and live updates between browsers.
+- [x] Confirm that desktop and representative mobile viewports are included.
+- [x] Stop and request the user's explicit approval to run E2E tests.
 
 ### Work After E2E Approval
 
-- [ ] Run the complete Playwright suite in Chromium only after explicit approval.
-- [ ] Fix every discovered defect and rerun affected checks until all pass.
-- [ ] Run final linting, type checking, unit tests, backend integration tests, and production builds.
-- [ ] Manually verify the production application at desktop and representative mobile viewport sizes.
-- [ ] Start the development or production server requested for handoff and leave it running.
-- [ ] Report the local URL, verification results, deployment limitations, and any remaining operational notes.
+- [x] Run the complete Playwright suite in Chromium only after explicit approval.
+- [x] Fix every discovered defect and rerun affected checks until all pass.
+- [x] Run final linting, type checking, unit tests, backend integration tests, and production builds.
+- [x] Manually verify the production application at desktop and representative mobile viewport sizes.
+- [x] Start the development or production server requested for handoff and leave it running.
+- [x] Report the local URL, verification results, deployment limitations, and any remaining operational notes.
 
 ### Success Criteria
 
