@@ -68,9 +68,14 @@ export function registerBoardRoutes(
       )
     }
 
+    const writeKeepAlive = () => {
+      if (closed || reply.raw.destroyed) return
+      reply.raw.write(": keep-alive\n\n")
+    }
+
     unsubscribe = boardEvents.subscribe(sessionToken, {
       sendVersion: (version) => writeVersion("board-updated", version),
-      keepAlive: () => reply.raw.write(": keep-alive\n\n"),
+      keepAlive: writeKeepAlive,
       close,
     })
     request.raw.once("close", close)

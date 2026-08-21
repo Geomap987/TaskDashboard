@@ -373,6 +373,12 @@ export class BoardService {
     return this.readBoard()
   }
 
+  // Callers commit here and then read the board in a separate statement. That
+  // pair is only atomic because better-sqlite3 is synchronous, the handler never
+  // awaits between the two, and the deployment runs a single instance. Keep all
+  // three true: adding an await between mutate() and readBoard(), or running a
+  // second instance, would let another commit land in between and return a board
+  // newer than the mutation that produced it.
   private mutate(
     expectedVersion: number,
     operation: (transaction: BoardTransaction, now: number) => void,

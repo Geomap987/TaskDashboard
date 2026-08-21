@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -90,6 +90,41 @@ describe("Family Board server", () => {
     expect(response.body).not.toContain("Black cat")
     expect(fallback.statusCode).toBe(200)
     expect(fallback.body).toContain("Family Board")
+  })
+
+  it("caches hashed assets immutably but never the HTML shell", async () => {
+    const frontendRoot = mkdtempSync(join(tmpdir(), "family-board-frontend-"))
+    temporaryDirectories.push(frontendRoot)
+    mkdirSync(join(frontendRoot, "assets"))
+    writeFileSync(join(frontendRoot, "index.html"), "<!doctype html><title>Family Board</title>")
+    writeFileSync(join(frontendRoot, "favicon.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\" />")
+    writeFileSync(join(frontendRoot, "assets", "index-abc123.js"), "export default 1\n")
+    const { app } = buildTestApp({}, frontendRoot)
+
+    const shell = await app.inject({ method: "GET", url: "/index.html" })
+    const hashedAsset = await app.inject({ method: "GET", url: "/assets/index-abc123.js" })
+    const unhashedAsset = await app.inject({ method: "GET", url: "/favicon.svg" })
+
+    expect(shell.statusCode).toBe(200)
+    expect(shell.headers["cache-control"]).toBe("no-store")
+    expect(hashedAsset.statusCode).toBe(200)
+    expect(hashedAsset.headers["cache-control"]).toBe("public, max-age=31536000, immutable")
+    expect(unhashedAsset.statusCode).toBe(200)
+    expect(unhashedAsset.headers["cache-control"]).toBe("public, max-age=3600")
+  })
+
+  it("sends security headers that forbid framing and content sniffing", async () => {
+    const { app } = buildTestApp()
+    const response = await app.inject({ method: "GET", url: "/api/health" })
+
+    expect(response.headers["x-content-type-options"]).toBe("nosniff")
+    expect(response.headers["x-frame-options"]).toBe("DENY")
+    expect(response.headers["referrer-policy"]).toBe("same-origin")
+    const policy = response.headers["content-security-policy"]
+    expect(policy).toContain("default-src 'self'")
+    expect(policy).toContain("frame-ancestors 'none'")
+    // dnd-kit writes drag transforms to the style attribute.
+    expect(policy).toContain("style-src 'self' 'unsafe-inline'")
   })
 
   it("returns a consistent not-found response", async () => {

@@ -42,6 +42,32 @@ const PUBLIC_ROUTES = new Set([
 ])
 const STATE_CHANGING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"])
 
+// The board renders every task and column as text, so the only script and style
+// sources are the built bundle itself. Inline styles stay allowed because
+// dnd-kit writes drag transforms to the style attribute.
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "connect-src 'self'",
+  "form-action 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+].join("; ")
+
+// Vite emits content-hashed files under assets/; every other built file keeps a
+// stable name, so only the hashed ones may be cached immutably.
+function staticCacheControl(filePath: string): string {
+  const normalizedPath = filePath.replaceAll("\\", "/")
+  if (normalizedPath.endsWith(".html")) return "no-store"
+  if (normalizedPath.includes("/assets/")) {
+    return "public, max-age=31536000, immutable"
+  }
+  return "public, max-age=3600"
+}
+
 function errorResponse(code: string, message: string) {
   return { error: { code, message } }
 }
@@ -82,12 +108,18 @@ export function createApp(
       root: options.frontendRootPath,
       prefix: "/",
       index: false,
-      immutable: true,
-      maxAge: "1 year",
+      cacheControl: false,
+      setHeaders: (reply, filePath) => {
+        reply.header("cache-control", staticCacheControl(filePath))
+      },
     })
   }
 
   app.addHook("onRequest", async (request, reply) => {
+    reply.header("content-security-policy", CONTENT_SECURITY_POLICY)
+    reply.header("x-content-type-options", "nosniff")
+    reply.header("x-frame-options", "DENY")
+    reply.header("referrer-policy", "same-origin")
     if (request.url.startsWith("/api/")) {
       reply.header("cache-control", "no-store")
     }
