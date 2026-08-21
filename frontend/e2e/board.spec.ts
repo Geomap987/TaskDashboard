@@ -15,11 +15,10 @@ async function signIn(page: Page) {
 
 async function addTask(
   page: Page,
-  columnName: string,
   title: string,
   details = '',
 ) {
-  await page.getByRole('button', { name: `Add task to ${columnName}` }).click()
+  await page.getByRole('button', { name: 'Add task to To Do' }).click()
   await page.getByLabel('What needs doing?').fill(title)
   if (details) await page.getByLabel('Helpful details').fill(details)
   await page.getByRole('button', { name: 'Add task', exact: true }).click()
@@ -37,7 +36,8 @@ test('loads one family board with four populated columns', async ({ page }) => {
     '8 tasks in total',
   )
   await expect(page.getByText('Feed the cat')).toBeVisible()
-  await expect(page.getByRole('button', { name: /Add task to/ })).toHaveCount(4)
+  await expect(page.getByRole('button', { name: /Add task to/ })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Add task to To Do' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Rename To Do column' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Rename Doing column' })).toBeVisible()
   await expect(
@@ -64,7 +64,7 @@ test('validates and creates a persistent task', async ({ page }) => {
 })
 
 test('edits an existing task', async ({ page }) => {
-  await addTask(page, 'To Do', 'Task to edit', 'Original details.')
+  await addTask(page, 'Task to edit', 'Original details.')
   await page.getByRole('button', { name: 'Edit Task to edit' }).click()
   await page.getByLabel('What needs doing?').fill('Edited family task')
   await page.getByLabel('Helpful details').fill('Updated details from the family.')
@@ -76,7 +76,7 @@ test('edits an existing task', async ({ page }) => {
 })
 
 test('cancels and confirms task deletion', async ({ page }) => {
-  await addTask(page, 'Done', 'Task to remove')
+  await addTask(page, 'Task to remove')
   await page.getByRole('button', { name: 'Delete Task to remove' }).click()
   await expect(page.getByRole('alertdialog')).toBeVisible()
   await page.getByRole('button', { name: 'Keep task' }).click()
@@ -113,7 +113,7 @@ test('renames a column inline and rejects duplicate and empty names', async ({ p
 })
 
 test('moves a task with the Move task control', async ({ page }) => {
-  await addTask(page, 'To Do', 'Move control task')
+  await addTask(page, 'Move control task')
   await page.getByRole('button', { name: 'Move Move control task' }).click()
   const dialog = page.getByRole('dialog', { name: 'Move task' })
   await dialog.getByLabel('New column').selectOption('done')
@@ -127,7 +127,7 @@ test('moves a task with the Move task control', async ({ page }) => {
 })
 
 test('moves a task between columns with drag and drop', async ({ page }) => {
-  await addTask(page, 'To Do', 'Drag between columns')
+  await addTask(page, 'Drag between columns')
   const source = page.getByRole('button', { name: 'Drag Drag between columns' })
   const target = page.getByTestId('column-doing').locator('.task-list')
   const sourceBox = await source.boundingBox()
@@ -205,7 +205,7 @@ test('highlights every drop column with its own accent color', async ({ page }) 
 })
 
 test('keeps accepted changes after refresh', async ({ page }) => {
-  await addTask(page, 'Check Together', 'Persistent refresh task')
+  await addTask(page, 'Persistent refresh task')
   await page.reload()
   await expect(page.getByText('Persistent refresh task')).toBeVisible()
 })

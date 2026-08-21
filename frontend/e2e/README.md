@@ -19,9 +19,9 @@ that:
 1. An incorrect shared access code is rejected, a correct code creates a
    session, the session survives refresh, and sign-out removes access.
 2. The initial family board displays exactly four populated columns, eight
-   tasks, and an Add Task button for every column.
+   tasks, and one prominent Add Task button in To Do.
 3. Submitting a new task without a title shows a validation error, while a
-   valid title and optional details create the task in the selected column.
+   valid title and optional details create the task in To Do.
 4. An existing task's title and details can be edited.
 5. Canceling a deletion keeps the task, while confirming the deletion removes
    it and updates the total task count.

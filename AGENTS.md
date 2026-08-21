@@ -13,7 +13,7 @@ The product must remain deliberately small in scope. Its priority is a warm, wel
 - Allow each column to be renamed inline.
 - Do not allow empty or duplicate column names.
 - Populate a newly created database with sensible family tasks written in clear, age-appropriate language.
-- Allow a task to be added to any column.
+- Provide one prominent `Add task` control in the `To Do` column only. New tasks start in `To Do` and can then be moved through the board.
 - Allow an existing task's title and details to be edited.
 - Allow a task to be deleted only after the user confirms the action.
 - Allow tasks to be moved between columns with drag and drop.

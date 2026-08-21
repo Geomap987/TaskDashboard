@@ -166,6 +166,15 @@ function App() {
     let requestedVersion = boardVersionRef.current ?? 0
     let refreshRunning = false
     let checkingSession = false
+    let refreshRetryTimer: number | undefined
+
+    function scheduleRefreshRetry() {
+      if (refreshRetryTimer !== undefined) return
+      refreshRetryTimer = window.setTimeout(() => {
+        refreshRetryTimer = undefined
+        if (active) void refreshForVersion(requestedVersion)
+      }, 1_500)
+    }
 
     async function refreshForVersion(version: number) {
       requestedVersion = Math.max(requestedVersion, version)
@@ -188,6 +197,8 @@ function App() {
               endSession(
                 'Your session ended. Enter the family access code again.',
               )
+            } else if (error instanceof ApiError && error.status === 0) {
+              scheduleRefreshRetry()
             } else {
               setNotice({ kind: 'error', message: errorMessage(error) })
             }
@@ -220,6 +231,9 @@ function App() {
     })
     return () => {
       active = false
+      if (refreshRetryTimer !== undefined) {
+        window.clearTimeout(refreshRetryTimer)
+      }
       closeStream()
     }
   }, [authState, boardReady])
@@ -503,6 +517,7 @@ function App() {
                   key={column.id}
                   column={column}
                   columnIndex={index}
+                  canAddTask={column.id === 'to-do'}
                   allColumnNames={board.columns.map((item) => item.name)}
                   disabled={isSaving}
                   onRename={(name) => handleRenameColumn(column.id, name)}
@@ -702,6 +717,7 @@ function SignInScreen({
 interface KanbanColumnProps {
   column: BoardColumn
   columnIndex: number
+  canAddTask: boolean
   allColumnNames: string[]
   disabled: boolean
   onRename: (name: string) => Promise<string | undefined>
@@ -714,6 +730,7 @@ interface KanbanColumnProps {
 function KanbanColumn({
   column,
   columnIndex,
+  canAddTask,
   allColumnNames,
   disabled,
   onRename,
@@ -778,11 +795,13 @@ function KanbanColumn({
         </div>
       </SortableContext>
 
-      <button className="add-task-button" type="button" onClick={onAddTask} disabled={disabled}>
-        <Plus size={18} aria-hidden="true" />
-        Add task
-        <span className="sr-only"> to {column.name}</span>
-      </button>
+      {canAddTask ? (
+        <button className="add-task-button" type="button" onClick={onAddTask} disabled={disabled}>
+          <Plus size={19} strokeWidth={2.5} aria-hidden="true" />
+          Add task
+          <span className="sr-only"> to {column.name}</span>
+        </button>
+      ) : null}
     </section>
   )
 }

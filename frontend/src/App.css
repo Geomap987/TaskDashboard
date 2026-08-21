@@ -632,24 +632,25 @@ main {
 .add-task-button {
   display: flex;
   width: 100%;
-  min-height: 46px;
+  min-height: 50px;
   gap: 8px;
   align-items: center;
   justify-content: center;
   margin-top: 13px;
-  border: 1px dashed color-mix(in srgb, var(--column-accent) 34%, #d8d3cb);
+  border: 1px solid var(--column-accent);
   border-radius: 12px;
-  color: var(--column-accent);
-  background: rgba(255, 255, 255, 0.48);
-  font-size: 13px;
+  color: #fff;
+  background: var(--column-accent);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--column-accent) 24%, transparent);
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+  transition: background 140ms ease, box-shadow 140ms ease, transform 140ms ease;
 }
 
 .add-task-button:hover {
-  border-color: var(--column-accent);
-  background: #fff;
+  background: color-mix(in srgb, var(--column-accent) 88%, #000 12%);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--column-accent) 30%, transparent);
   transform: translateY(-1px);
 }
 
