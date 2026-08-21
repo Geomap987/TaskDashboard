@@ -14,11 +14,20 @@
   background-color: var(--warm-cream);
   background-image:
     linear-gradient(rgba(255, 250, 243, 0.75), rgba(255, 250, 243, 0.75)),
-    url('./assets/background-rockets.png');
+    url('./assets/background-rockets.webp');
   background-repeat: no-repeat, repeat;
   background-position: center, left top;
   background-size: cover, 560px auto;
-  background-attachment: fixed, fixed;
+  /* Scroll attachment keeps the tile from repainting on every scroll frame;
+     fixed attachment is also unreliable on mobile Safari. */
+  background-attachment: scroll, scroll;
+}
+
+/* The parallax effect is only worth its repaint cost on pointer devices. */
+@media (hover: hover) and (pointer: fine) {
+  .dashboard-shell {
+    background-attachment: fixed, fixed;
+  }
 }
 
 .topbar {
@@ -654,21 +663,13 @@ main {
   transform: translateY(-1px);
 }
 
-.dialog-backdrop {
-  position: fixed;
-  z-index: 100;
-  inset: 0;
-  display: grid;
-  padding: 20px;
-  place-items: center;
-  background: rgba(25, 53, 45, 0.5);
-  backdrop-filter: blur(5px);
-  animation: fade-in 130ms ease-out;
-}
-
+/* The native dialog element supplies the focus trap, Escape handling, and
+   backdrop, so the card is the dialog itself rather than a child of an
+   overlay div. */
 .dialog {
-  width: min(100%, 520px);
+  width: min(calc(100vw - 40px), 520px);
   max-height: calc(100vh - 40px);
+  margin: auto;
   padding: 26px;
   overflow-y: auto;
   border: 1px solid rgba(255, 255, 255, 0.75);
@@ -676,6 +677,12 @@ main {
   background: #fffdf9;
   box-shadow: 0 28px 70px rgba(25, 53, 45, 0.26);
   animation: dialog-in 160ms ease-out;
+}
+
+.dialog::backdrop {
+  background: rgba(25, 53, 45, 0.5);
+  backdrop-filter: blur(5px);
+  animation: fade-in 130ms ease-out;
 }
 
 .dialog-header,
