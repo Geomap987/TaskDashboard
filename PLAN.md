@@ -211,22 +211,22 @@
 
 ### Work
 
-- [ ] Finalize a small multi-stage Docker image containing the built frontend, backend, and production dependencies.
-- [ ] Run the production process as a non-root user and expose only the required port.
-- [ ] Store SQLite data under the mounted `/data` volume and run migrations before accepting traffic.
-- [ ] Configure Railway for one instance, a persistent volume, HTTPS, health checks, restart behavior, and no sleeping when that could risk availability or local SQLite assumptions.
-- [ ] Document required secrets and environment variables without including secret values.
-- [ ] Document backup and restore procedures for the SQLite database and verify them against a disposable copy.
-- [ ] Document the interactive access-code rotation command for Railway shell use.
-- [ ] Explain expected interruption during deployment or restart and the single-instance limitation.
-- [ ] Note PostgreSQL as the future migration path only if multi-instance scaling becomes necessary; do not implement it now.
+- [x] Finalize a small multi-stage Docker image containing the built frontend, backend, and production dependencies.
+- [x] Run the production process as a non-root user and expose only the required port.
+- [x] Store SQLite data under the mounted `/data` volume and run migrations before accepting traffic.
+- [x] Configure Railway for one instance, a persistent volume, HTTPS, health checks, restart behavior, and no sleeping when that could risk availability or local SQLite assumptions.
+- [x] Document required secrets and environment variables without including secret values.
+- [x] Document backup and restore procedures for the SQLite database and verify them against a disposable copy.
+- [x] Document the interactive access-code rotation command for Railway shell use.
+- [x] Explain expected interruption during deployment or restart and the single-instance limitation.
+- [x] Note PostgreSQL as the future migration path only if multi-instance scaling becomes necessary; do not implement it now.
 
 ### Verification
 
-- [ ] Build and run the final Docker image locally.
-- [ ] Verify health, sign-in, API access, migrations, and persistence across container replacement using a dedicated test volume.
-- [ ] Check image configuration for non-root execution and absence of development-only files or secrets.
-- [ ] Do not run Playwright or any E2E browser tests.
+- [x] Build and run the final Docker image locally.
+- [x] Verify health, sign-in, API access, migrations, and persistence across container replacement using a dedicated test volume.
+- [x] Check image configuration for non-root execution and absence of development-only files or secrets.
+- [x] Do not run Playwright or any E2E browser tests.
 
 ### Success Criteria
 

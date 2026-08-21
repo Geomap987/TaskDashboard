@@ -32,19 +32,21 @@ FROM node:24.14.0-alpine AS runtime
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=3000
+ENV DATABASE_PATH=/data/family-board.sqlite
 
 WORKDIR /app/backend
 RUN apk add --no-cache libstdc++
-COPY backend/package.json backend/package-lock.json ./
-COPY --from=production-dependencies /app/backend/node_modules ./node_modules
-COPY --from=backend-build /app/backend/dist ./dist
-COPY backend/drizzle ./drizzle
-COPY --from=frontend-build /app/frontend/dist /app/frontend/dist
+COPY --chown=node:node backend/package.json backend/package-lock.json ./
+COPY --chown=node:node --from=production-dependencies /app/backend/node_modules ./node_modules
+COPY --chown=node:node --from=backend-build /app/backend/dist ./dist
+COPY --chown=node:node backend/drizzle ./drizzle
+COPY --chown=node:node --from=frontend-build /app/frontend/dist /app/frontend/dist
 
 RUN mkdir -p /data && chown node:node /data
 
 USER node
 EXPOSE 3000
+STOPSIGNAL SIGTERM
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD ["node", "-e", "fetch(`http://127.0.0.1:${process.env.PORT ?? 3000}/api/health`).then((response) => { if (!response.ok) process.exit(1) }).catch(() => process.exit(1))"]
 
-CMD ["npm", "start"]
+CMD ["node", "dist/server.js"]

@@ -145,3 +145,7 @@ HTTPS, so `NODE_ENV=production` requires an HTTPS `APP_ORIGIN` and sends the
 session cookie with the `Secure` attribute.
 
 In Windows PowerShell, replace `npm` with `npm.cmd` in these commands.
+
+See [Railway deployment](docs/deployment.md) for the production variables,
+single-instance and volume settings, access-code maintenance, and tested backup
+and restore procedures.
