@@ -1,9 +1,9 @@
 # Family Board
 
 A small shared family task board. The backend uses Node.js 24, TypeScript,
-Fastify, Drizzle, and SQLite. It now creates and preserves the database, while
-the existing frontend still keeps board data in memory until API integration.
-The backend is protected by one shared access code and server-side sessions.
+Fastify, Drizzle, and SQLite. The React frontend signs in with one shared access
+code and stores every accepted board change through the backend. The database
+is preserved across restarts, and sessions are stored server-side.
 
 ## Run locally
 
@@ -21,7 +21,7 @@ $env:INITIAL_ACCESS_CODE = [Net.NetworkCredential]::new("", $secureCode).Passwor
 npm.cmd --prefix backend run dev
 ```
 
-The server is available at `http://localhost:3000`; its health endpoint is
+The API is available at `http://localhost:3000`; its health endpoint is
 `http://localhost:3000/api/health`.
 
 The first backend start migrates `backend/data/family-board.sqlite` and seeds
@@ -41,6 +41,22 @@ Frontend:
 npm.cmd --prefix frontend install
 npm.cmd --prefix frontend run dev
 ```
+
+Open `http://localhost:5173` and sign in with the access code chosen on the
+backend's first startup. Vite forwards `/api` requests to the backend, so both
+commands must remain running during frontend development.
+
+To check the production-style single-server setup locally, build both packages
+and start Fastify:
+
+```powershell
+npm.cmd --prefix frontend run build
+npm.cmd --prefix backend run build
+npm.cmd --prefix backend start
+```
+
+Then open `http://localhost:3000`. Fastify serves the built React application
+and the API from the same origin.
 
 Alternatively, change into either package directory before running its npm
 commands.
@@ -83,6 +99,7 @@ All board routes require the session cookie. State-changing requests also
 require an `Origin` header matching `APP_ORIGIN`.
 
 - `GET /api/board` loads the ordered board and current `version`.
+- `GET /api/board/events` opens the authenticated live-update stream.
 - `POST /api/tasks` creates a task.
 - `PATCH /api/tasks/:taskId` edits a task.
 - `DELETE /api/tasks/:taskId` deletes a task.
@@ -94,9 +111,18 @@ and does not change the board. A move also includes `targetColumnId` and
 `targetIndex`; the index refers to the destination after removing the moved
 task. Successful mutations return the complete authoritative board.
 
+The event stream sends committed board-version changes only. Open browsers
+reload the authoritative board when they receive a newer version. The browser
+reconnects automatically after an interruption, and the server reports its
+current version on every connection so missed changes are recovered. This
+in-process stream requires the documented single backend instance.
+
 ## Verify
 
 ```sh
+npm --prefix frontend test
+npm --prefix frontend run lint
+npm --prefix frontend run build
 npm --prefix backend test
 npm --prefix backend run typecheck
 npm --prefix backend run build

@@ -158,22 +158,22 @@
 
 ### Work
 
-- [ ] Build the React frontend for production and serve it from Fastify so the UI, API, authentication, and SSE share one origin.
-- [ ] Remove the black-cat scaffolding page.
-- [ ] Add a simple shared access-code sign-in screen and a sign-out control.
-- [ ] Replace in-memory reset-on-refresh behavior with API-backed board loading and mutations.
-- [ ] Preserve the current four-column family-board UI, child-friendly language, existing palette, responsive layout, drag and drop, and accessible **Move Task** control.
-- [ ] Keep optimistic UI behavior only where failure and conflict recovery remain clear and reliable.
-- [ ] Show concise user-facing states for loading, validation errors, lost sessions, network failures, and version conflicts.
-- [ ] Ensure task and column text remains plain text throughout the UI.
-- [ ] Update frontend unit and integration tests where useful.
-- [ ] Write or update the required Playwright scenarios, but do not execute them yet.
+- [x] Build the React frontend for production and serve it from Fastify so the UI, API, authentication, and future SSE endpoint share one origin.
+- [x] Remove the black-cat scaffolding page.
+- [x] Add a simple shared access-code sign-in screen and a sign-out control.
+- [x] Replace in-memory reset-on-refresh behavior with API-backed board loading and mutations.
+- [x] Preserve the current four-column family-board UI, child-friendly language, existing palette, responsive layout, drag and drop, and accessible **Move Task** control.
+- [x] Keep optimistic UI behavior only where failure and conflict recovery remain clear and reliable.
+- [x] Show concise user-facing states for loading, validation errors, lost sessions, network failures, and version conflicts.
+- [x] Ensure task and column text remains plain text throughout the UI.
+- [x] Update frontend unit and integration tests where useful.
+- [x] Write or update the required Playwright scenarios, but do not execute them yet.
 
 ### Verification
 
-- [ ] Run relevant non-E2E frontend tests, linting, type checking, and the production build.
-- [ ] Review the built asset routing and API fallback behavior with non-browser checks.
-- [ ] Do not run Playwright or any E2E browser tests.
+- [x] Run relevant non-E2E frontend tests, linting, type checking, and the production build.
+- [x] Review the built asset routing and API fallback behavior with non-browser checks.
+- [x] Do not run Playwright or any E2E browser tests.
 
 ### Success Criteria
 
@@ -186,20 +186,20 @@
 
 ### Work
 
-- [ ] Add an authenticated Server-Sent Events endpoint for board updates.
-- [ ] Publish an update only after a database transaction commits successfully.
-- [ ] Include board version information so clients can ignore duplicate events and detect missed changes.
-- [ ] Make other open browsers refresh board state when a task or column changes.
-- [ ] Add reconnect behavior for temporary connection loss.
-- [ ] Reload authoritative board state after reconnect, a detected version gap, or a conflict.
-- [ ] Ensure sign-out, session expiry, application restart, and access-code rotation close or invalidate live streams correctly.
-- [ ] Keep the deployment limited to one application instance, as required for the SQLite and in-process SSE design.
+- [x] Add an authenticated Server-Sent Events endpoint for board updates.
+- [x] Publish an update only after a database transaction commits successfully.
+- [x] Include board version information so clients can ignore duplicate events and detect missed changes.
+- [x] Make other open browsers refresh board state when a task or column changes.
+- [x] Add reconnect behavior for temporary connection loss.
+- [x] Reload authoritative board state after reconnect, a detected version gap, or a conflict.
+- [x] Ensure sign-out, session expiry, application restart, and access-code rotation close or invalidate live streams correctly.
+- [x] Keep the deployment limited to one application instance, as required for the SQLite and in-process SSE design.
 
 ### Verification
 
-- [ ] Add backend integration tests for SSE authentication, event publication, event ordering, reconnect support, and invalidated sessions.
-- [ ] Prepare a two-browser-context Playwright scenario for live updates, but do not execute it yet.
-- [ ] Do not run Playwright or any E2E browser tests.
+- [x] Add backend integration tests for SSE authentication, event publication, event ordering, reconnect support, and invalidated sessions.
+- [x] Prepare a two-browser-context Playwright scenario for live updates, but do not execute it yet.
+- [x] Do not run Playwright or any E2E browser tests.
 
 ### Success Criteria
 

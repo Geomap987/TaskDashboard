@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test'
 
 test('keeps family task workflows usable on a touch viewport', async ({ page }) => {
   await page.goto('/')
+  await page.getByLabel('Family access code').fill('family test access code')
+  await page.getByRole('button', { name: 'Open board' }).tap()
 
   await expect(page.locator('.kanban-column')).toHaveCount(4)
   await expect(page.getByTestId('column-to-do')).toBeInViewport()

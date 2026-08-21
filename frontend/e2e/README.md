@@ -1,8 +1,10 @@
 # End-to-End Tests
 
-The end-to-end test suite uses Playwright with Chromium. Playwright starts the
-Vite development server automatically, opens the app at
-`http://127.0.0.1:4173`, and runs tests in a real browser environment.
+The end-to-end test suite uses Playwright with Chromium. Before a run, it
+removes only its disposable `test-results/e2e.sqlite` database. Playwright then
+builds the frontend and backend, starts the compiled Fastify application at
+`http://127.0.0.1:4317`, and runs tests against the same-origin production
+frontend and API.
 
 Browsers run in headless mode by default, so no browser window appears during a
 standard test run.
@@ -11,22 +13,29 @@ standard test run.
 
 ### Desktop board tests
 
-The tests in `board.spec.ts` verify that:
+The tests in `auth.spec.ts`, `board.spec.ts`, and `live-updates.spec.ts` verify
+that:
 
-1. The initial family board displays exactly four populated columns, eight
+1. An incorrect shared access code is rejected, a correct code creates a
+   session, the session survives refresh, and sign-out removes access.
+2. The initial family board displays exactly four populated columns, eight
    tasks, and an Add Task button for every column.
-2. Submitting a new task without a title shows a validation error, while a
+3. Submitting a new task without a title shows a validation error, while a
    valid title and optional details create the task in the selected column.
-3. An existing task's title and details can be edited.
-4. Canceling a deletion keeps the task, while confirming the deletion removes
+4. An existing task's title and details can be edited.
+5. Canceling a deletion keeps the task, while confirming the deletion removes
    it and updates the total task count.
-5. A column can be renamed inline, while empty and duplicate names are
+6. A column can be renamed inline, while empty and duplicate names are
    rejected.
-6. A task can be moved with the Move Task control or dragged to another column.
-7. Hovering a dragged task over populated areas highlights all four columns,
+7. A task can be moved with the Move Task control or dragged to another column.
+8. Hovering a dragged task over populated areas highlights all four columns,
    with each highlight matching that column's accent color.
-8. Refreshing the page restores the original dummy data and removes changes
-   made during the session.
+9. Accepted changes remain after refresh because they are stored in SQLite.
+10. A committed change appears in a second signed-in browser without refresh,
+    and that browser catches up after temporarily going offline.
+
+Tests use the shared code `family test access code` only with the disposable
+test database. They never use a development or production database.
 
 ### Mobile test
 

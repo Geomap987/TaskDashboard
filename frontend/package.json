@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "vitest run",
-    "test:e2e": "playwright test",
+    "pretest:e2e": "npm run build && npm --prefix ../backend run build && node e2e/reset-test-database.mjs",
+    "test:e2e": "node e2e/run-tests.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
