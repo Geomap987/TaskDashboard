@@ -1,11 +1,20 @@
 import { useState, type FormEvent } from 'react'
-import { House, LockKeyhole, LogOut, RefreshCw, ShieldCheck } from 'lucide-react'
+import {
+  House,
+  Laptop,
+  LockKeyhole,
+  LogOut,
+  RefreshCw,
+  ShieldCheck,
+} from 'lucide-react'
 
 export function Topbar({
   onSignOut,
+  onShowDevices,
   isSigningOut,
 }: {
   onSignOut?: () => void
+  onShowDevices?: () => void
   isSigningOut?: boolean
 }) {
   return (
@@ -17,15 +26,30 @@ export function Topbar({
         <span>Family Board</span>
       </a>
       {onSignOut ? (
-        <button
-          className="sign-out-button"
-          type="button"
-          onClick={onSignOut}
-          disabled={isSigningOut}
-        >
-          <LogOut size={17} aria-hidden="true" />
-          {isSigningOut ? 'Signing out' : 'Sign out'}
-        </button>
+        <div className="topbar-actions">
+          {onShowDevices ? (
+            <button
+              className="sign-out-button"
+              type="button"
+              onClick={onShowDevices}
+              aria-label="Signed-in devices"
+            >
+              <Laptop size={17} aria-hidden="true" />
+              <span className="button-label">Devices</span>
+            </button>
+          ) : null}
+          <button
+            className="sign-out-button"
+            type="button"
+            onClick={onSignOut}
+            disabled={isSigningOut}
+          >
+            <LogOut size={17} aria-hidden="true" />
+            <span className="button-label">
+              {isSigningOut ? 'Signing out' : 'Sign out'}
+            </span>
+          </button>
+        </div>
       ) : null}
     </header>
   )

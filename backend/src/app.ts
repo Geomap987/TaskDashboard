@@ -10,6 +10,7 @@ import {
   SESSION_COOKIE_NAME,
   SESSION_TTL_SECONDS,
 } from "./auth/session.js"
+import { describeDevice } from "./auth/device-label.js"
 import { BoardApiError } from "./board/errors.js"
 import { BoardEventHub } from "./board/board-events.js"
 import { BoardService } from "./board/board-service.js"
@@ -197,7 +198,10 @@ export function createApp(
         .send(errorResponse("AUTHENTICATION_FAILED", "Authentication failed."))
     }
 
-    const session = await authService.signIn(accessCode)
+    const session = await authService.signIn(
+      accessCode,
+      describeDevice(request.headers["user-agent"]),
+    )
     if (session === undefined) {
       const failedAttempt = await checkFailedSignInLimit(request)
       if (!failedAttempt.isAllowed && failedAttempt.isExceeded) {
@@ -242,6 +246,46 @@ export function createApp(
       })
       .code(204)
       .send()
+  })
+
+  const closeRevokedStreams = () =>
+    boardEvents.closeInvalidSessions((sessionToken) =>
+      authService.sessionIsValid(sessionToken),
+    )
+
+  app.get("/api/auth/sessions", async (request) => ({
+    sessions: authService.listSessions(request.cookies[SESSION_COOKIE_NAME]),
+  }))
+
+  app.delete<{ Params: { sessionId: string } }>(
+    "/api/auth/sessions/:sessionId",
+    async (request, reply) => {
+      const revoked = authService.revokeSession(request.params.sessionId)
+      if (!revoked) {
+        return reply
+          .code(404)
+          .send(errorResponse("NOT_FOUND", "That device is no longer signed in."))
+      }
+      closeRevokedStreams()
+      // Revoking the current device is equivalent to signing out here.
+      if (!authService.sessionIsValid(request.cookies[SESSION_COOKIE_NAME])) {
+        reply.clearCookie(SESSION_COOKIE_NAME, {
+          path: "/",
+          httpOnly: true,
+          secure: config.cookieSecure,
+          sameSite: "strict",
+        })
+      }
+      return reply.code(204).send()
+    },
+  )
+
+  app.post("/api/auth/sessions/revoke-others", async (request) => {
+    const revokedCount = authService.signOutOtherDevices(
+      request.cookies[SESSION_COOKIE_NAME],
+    )
+    closeRevokedStreams()
+    return { revokedCount }
   })
 
   registerBoardRoutes(app, boardService, boardEvents, authService)

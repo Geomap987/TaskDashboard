@@ -1,0 +1,489 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "767c2cc9-8cc4-4792-9eea-0484e8a18409",
+  "prevId": "4c5e7bc1-358f-4b23-90dd-493cf3c5461c",
+  "tables": {
+    "access_codes": {
+      "name": "access_codes",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "hash": {
+          "name": "hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "access_codes_singleton_check": {
+          "name": "access_codes_singleton_check",
+          "value": "\"access_codes\".\"id\" = 1"
+        },
+        "access_codes_hash_length_check": {
+          "name": "access_codes_hash_length_check",
+          "value": "length(\"access_codes\".\"hash\") BETWEEN 1 AND 255"
+        },
+        "access_codes_hash_nul_check": {
+          "name": "access_codes_hash_nul_check",
+          "value": "instr(\"access_codes\".\"hash\", char(0)) = 0"
+        },
+        "access_codes_created_at_check": {
+          "name": "access_codes_created_at_check",
+          "value": "\"access_codes\".\"created_at\" > 0"
+        },
+        "access_codes_updated_at_check": {
+          "name": "access_codes_updated_at_check",
+          "value": "\"access_codes\".\"updated_at\" > 0"
+        },
+        "access_codes_timestamp_order_check": {
+          "name": "access_codes_timestamp_order_check",
+          "value": "\"access_codes\".\"updated_at\" >= \"access_codes\".\"created_at\""
+        }
+      }
+    },
+    "app_metadata": {
+      "name": "app_metadata",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "initialized_at": {
+          "name": "initialized_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "app_metadata_singleton_check": {
+          "name": "app_metadata_singleton_check",
+          "value": "\"app_metadata\".\"id\" = 1"
+        },
+        "app_metadata_initialized_at_check": {
+          "name": "app_metadata_initialized_at_check",
+          "value": "\"app_metadata\".\"initialized_at\" > 0"
+        }
+      }
+    },
+    "board_columns": {
+      "name": "board_columns",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "board_id": {
+          "name": "board_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "board_columns_board_name_unique": {
+          "name": "board_columns_board_name_unique",
+          "columns": [
+            "board_id",
+            "\"name\" COLLATE NOCASE"
+          ],
+          "isUnique": true
+        },
+        "board_columns_board_position_unique": {
+          "name": "board_columns_board_position_unique",
+          "columns": [
+            "board_id",
+            "position"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "board_columns_board_id_boards_id_fk": {
+          "name": "board_columns_board_id_boards_id_fk",
+          "tableFrom": "board_columns",
+          "tableTo": "boards",
+          "columnsFrom": [
+            "board_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "board_columns_id_length_check": {
+          "name": "board_columns_id_length_check",
+          "value": "length(\"board_columns\".\"id\") BETWEEN 1 AND 100"
+        },
+        "board_columns_id_nul_check": {
+          "name": "board_columns_id_nul_check",
+          "value": "instr(\"board_columns\".\"id\", char(0)) = 0"
+        },
+        "board_columns_board_check": {
+          "name": "board_columns_board_check",
+          "value": "\"board_columns\".\"board_id\" = 1"
+        },
+        "board_columns_name_length_check": {
+          "name": "board_columns_name_length_check",
+          "value": "length(\"board_columns\".\"name\") BETWEEN 1 AND 30"
+        },
+        "board_columns_name_nul_check": {
+          "name": "board_columns_name_nul_check",
+          "value": "instr(\"board_columns\".\"name\", char(0)) = 0"
+        },
+        "board_columns_name_trim_check": {
+          "name": "board_columns_name_trim_check",
+          "value": "\"board_columns\".\"name\" = trim(\"board_columns\".\"name\")"
+        },
+        "board_columns_position_check": {
+          "name": "board_columns_position_check",
+          "value": "\"board_columns\".\"position\" BETWEEN 0 AND 3"
+        }
+      }
+    },
+    "boards": {
+      "name": "boards",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "boards_singleton_check": {
+          "name": "boards_singleton_check",
+          "value": "\"boards\".\"id\" = 1"
+        },
+        "boards_version_check": {
+          "name": "boards_version_check",
+          "value": "\"boards\".\"version\" >= 1"
+        },
+        "boards_created_at_check": {
+          "name": "boards_created_at_check",
+          "value": "\"boards\".\"created_at\" > 0"
+        },
+        "boards_updated_at_check": {
+          "name": "boards_updated_at_check",
+          "value": "\"boards\".\"updated_at\" > 0"
+        },
+        "boards_timestamp_order_check": {
+          "name": "boards_timestamp_order_check",
+          "value": "\"boards\".\"updated_at\" >= \"boards\".\"created_at\""
+        }
+      }
+    },
+    "sessions": {
+      "name": "sessions",
+      "columns": {
+        "token_hash": {
+          "name": "token_hash",
+          "type": "blob",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "device_label": {
+          "name": "device_label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'Unknown device'"
+        },
+        "last_seen_at": {
+          "name": "last_seen_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "sessions_expires_at_index": {
+          "name": "sessions_expires_at_index",
+          "columns": [
+            "expires_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "sessions_token_hash_length_check": {
+          "name": "sessions_token_hash_length_check",
+          "value": "length(\"sessions\".\"token_hash\") = 32"
+        },
+        "sessions_created_at_check": {
+          "name": "sessions_created_at_check",
+          "value": "\"sessions\".\"created_at\" > 0"
+        },
+        "sessions_expiration_check": {
+          "name": "sessions_expiration_check",
+          "value": "\"sessions\".\"expires_at\" > \"sessions\".\"created_at\""
+        },
+        "sessions_device_label_check": {
+          "name": "sessions_device_label_check",
+          "value": "length(\"sessions\".\"device_label\") BETWEEN 1 AND 80"
+        },
+        "sessions_last_seen_at_check": {
+          "name": "sessions_last_seen_at_check",
+          "value": "\"sessions\".\"last_seen_at\" >= 0"
+        }
+      }
+    },
+    "tasks": {
+      "name": "tasks",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "column_id": {
+          "name": "column_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "details": {
+          "name": "details",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "tasks_column_position_unique": {
+          "name": "tasks_column_position_unique",
+          "columns": [
+            "column_id",
+            "position"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "tasks_column_id_board_columns_id_fk": {
+          "name": "tasks_column_id_board_columns_id_fk",
+          "tableFrom": "tasks",
+          "tableTo": "board_columns",
+          "columnsFrom": [
+            "column_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "tasks_id_length_check": {
+          "name": "tasks_id_length_check",
+          "value": "length(\"tasks\".\"id\") BETWEEN 1 AND 100"
+        },
+        "tasks_id_nul_check": {
+          "name": "tasks_id_nul_check",
+          "value": "instr(\"tasks\".\"id\", char(0)) = 0"
+        },
+        "tasks_title_length_check": {
+          "name": "tasks_title_length_check",
+          "value": "length(\"tasks\".\"title\") BETWEEN 1 AND 80"
+        },
+        "tasks_title_nul_check": {
+          "name": "tasks_title_nul_check",
+          "value": "instr(\"tasks\".\"title\", char(0)) = 0"
+        },
+        "tasks_title_trim_check": {
+          "name": "tasks_title_trim_check",
+          "value": "\"tasks\".\"title\" = trim(\"tasks\".\"title\")"
+        },
+        "tasks_details_length_check": {
+          "name": "tasks_details_length_check",
+          "value": "length(\"tasks\".\"details\") <= 600"
+        },
+        "tasks_details_nul_check": {
+          "name": "tasks_details_nul_check",
+          "value": "instr(\"tasks\".\"details\", char(0)) = 0"
+        },
+        "tasks_details_trim_check": {
+          "name": "tasks_details_trim_check",
+          "value": "\"tasks\".\"details\" = trim(\"tasks\".\"details\")"
+        },
+        "tasks_position_check": {
+          "name": "tasks_position_check",
+          "value": "\"tasks\".\"position\" >= 0"
+        },
+        "tasks_created_at_check": {
+          "name": "tasks_created_at_check",
+          "value": "\"tasks\".\"created_at\" > 0"
+        },
+        "tasks_updated_at_check": {
+          "name": "tasks_updated_at_check",
+          "value": "\"tasks\".\"updated_at\" > 0"
+        },
+        "tasks_timestamp_order_check": {
+          "name": "tasks_timestamp_order_check",
+          "value": "\"tasks\".\"updated_at\" >= \"tasks\".\"created_at\""
+        }
+      }
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {
+      "board_columns_board_name_unique": {
+        "columns": {
+          "\"name\" COLLATE NOCASE": {
+            "isExpression": true
+          }
+        }
+      }
+    }
+  }
+}

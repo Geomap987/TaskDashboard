@@ -209,3 +209,43 @@ test('keeps accepted changes after refresh', async ({ page }) => {
   await page.reload()
   await expect(page.getByText('Persistent refresh task')).toBeVisible()
 })
+
+test('shows a move immediately and rolls it back when the server refuses', async ({
+  page,
+}) => {
+  await addTask(page, 'Optimistic move task')
+  const done = page.getByTestId('column-done')
+  const inDone = done.getByRole('heading', { name: 'Optimistic move task' })
+
+  // Hold the server response so only the predicted board can be on screen.
+  let release: (() => void) | undefined
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/tasks/*/move', async (route) => {
+    await held
+    await route.fulfill({
+      status: 500,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        error: { code: 'INTERNAL_SERVER_ERROR', message: 'An unexpected error occurred.' },
+      }),
+    })
+  })
+
+  await page.getByRole('button', { name: 'Move Optimistic move task' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Move task' })
+  await dialog.getByLabel('New column').selectOption('done')
+  await dialog.getByRole('button', { name: 'Move task' }).click()
+
+  await expect(inDone).toBeVisible()
+  release?.()
+
+  await expect(page.locator('.board-notice.error')).toContainText(
+    'An unexpected error occurred.',
+  )
+  await expect(inDone).toHaveCount(0)
+  await expect(
+    page.getByTestId('column-to-do').getByRole('heading', { name: 'Optimistic move task' }),
+  ).toBeVisible()
+})

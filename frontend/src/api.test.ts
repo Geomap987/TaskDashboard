@@ -4,6 +4,9 @@ import {
   createTask,
   getBoard,
   getSessionStatus,
+  listDeviceSessions,
+  revokeDeviceSession,
+  signOutOtherDevices,
   signIn,
   subscribeToBoardEvents,
 } from './api'
@@ -139,5 +142,49 @@ describe('Family Board API client', () => {
 
     close()
     expect(source.close).toHaveBeenCalledOnce()
+  })
+})
+
+describe('device session API', () => {
+  it('lists, revokes, and bulk-revokes devices through same-origin requests', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            sessions: [
+              {
+                id: 'abc',
+                deviceLabel: 'Chrome on Windows',
+                createdAt: 1,
+                lastSeenAt: 2,
+                expiresAt: 3,
+                current: true,
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ revokedCount: 2 }), { status: 200 }),
+      )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(listDeviceSessions()).resolves.toHaveLength(1)
+    await revokeDeviceSession('a/b')
+    await expect(signOutOtherDevices()).resolves.toBe(2)
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      '/api/auth/sessions/a%2Fb',
+      expect.objectContaining({ method: 'DELETE', credentials: 'same-origin' }),
+    )
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      3,
+      '/api/auth/sessions/revoke-others',
+      expect.objectContaining({ method: 'POST' }),
+    )
   })
 })

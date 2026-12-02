@@ -5,12 +5,20 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react'
-import { ArrowRight, CirclePlus, Pencil, Trash2, X } from 'lucide-react'
+import { ArrowRight, CirclePlus, Laptop, Pencil, Trash2, X } from 'lucide-react'
+import {
+  ApiError,
+  listDeviceSessions,
+  revokeDeviceSession,
+  signOutOtherDevices,
+  type DeviceSession,
+} from './api'
 import {
   TASK_DETAILS_MAX_LENGTH,
   TASK_TITLE_MAX_LENGTH,
   canonicalText,
   countCodePoints,
+  formatLastActive,
   type BoardColumn,
   type BoardTask,
 } from './board'
@@ -355,6 +363,138 @@ export function ConfirmDialog({
         </button>
         <button className="danger-button" type="button" onClick={() => void confirm()} disabled={isSubmitting}>
           {isSubmitting ? 'Deleting' : 'Delete task'}
+        </button>
+      </div>
+    </ModalDialog>
+  )
+}
+
+export function DevicesDialog({
+  onClose,
+  onSessionEnded,
+}: {
+  onClose: () => void
+  onSessionEnded: () => void
+}) {
+  const [sessions, setSessions] = useState<DeviceSession[] | null>(null)
+  const [error, setError] = useState('')
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [now, setNow] = useState(() => Date.now())
+
+  async function load() {
+    try {
+      setSessions(await listDeviceSessions())
+      setNow(Date.now())
+      setError('')
+    } catch (loadError) {
+      if (loadError instanceof ApiError && loadError.status === 401) {
+        onSessionEnded()
+        return
+      }
+      setError(
+        loadError instanceof ApiError
+          ? loadError.message
+          : 'The device list could not be loaded.',
+      )
+    }
+  }
+
+  useEffect(() => {
+    void load()
+    // Load once when the dialog opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  async function act(id: string, work: () => Promise<void>) {
+    setBusyId(id)
+    setError('')
+    try {
+      await work()
+      await load()
+    } catch (actionError) {
+      if (actionError instanceof ApiError && actionError.status === 401) {
+        onSessionEnded()
+        return
+      }
+      setError(
+        actionError instanceof ApiError
+          ? actionError.message
+          : 'That change could not be saved.',
+      )
+      await load()
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const otherCount = sessions?.filter((item) => !item.current).length ?? 0
+
+  return (
+    <ModalDialog
+      className="dialog devices-dialog"
+      labelledBy="devices-dialog-title"
+      canClose={busyId === null}
+      onClose={onClose}
+    >
+      <div className="dialog-header">
+        <div>
+          <span className="dialog-icon" aria-hidden="true">
+            <Laptop size={20} />
+          </span>
+          <div>
+            <p className="eyebrow">Shared access code</p>
+            <h2 id="devices-dialog-title">Signed-in devices</h2>
+          </div>
+        </div>
+        <button className="icon-button" type="button" onClick={onClose} aria-label="Close" disabled={busyId !== null}>
+          <X size={20} />
+        </button>
+      </div>
+
+      {error ? <p className="form-error" role="alert">{error}</p> : null}
+      {sessions === null && !error ? (
+        <p className="devices-empty" role="status">Loading devices</p>
+      ) : null}
+
+      <ul className="device-list">
+        {sessions?.map((item) => {
+          const activity = formatLastActive(item.lastSeenAt, now).toLowerCase()
+          return (
+            <li key={item.id} className="device-row">
+              <div>
+                <p className="device-name">
+                  {item.deviceLabel}
+                  {item.current ? <span className="device-badge">This device</span> : null}
+                </p>
+                <p className="device-meta">Active {activity}</p>
+              </div>
+              {item.current ? null : (
+                <button
+                  className="secondary-button device-action"
+                  type="button"
+                  disabled={busyId !== null}
+                  aria-label={`Sign out ${item.deviceLabel}, active ${activity}`}
+                  onClick={() => void act(item.id, () => revokeDeviceSession(item.id))}
+                >
+                  {busyId === item.id ? 'Signing out' : 'Sign out'}
+                </button>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+
+      <div className="dialog-actions">
+        <button className="secondary-button" type="button" onClick={onClose} disabled={busyId !== null}>
+          Done
+        </button>
+        <button
+          className="danger-button"
+          type="button"
+          disabled={busyId !== null || otherCount === 0}
+          onClick={() => void act('others', async () => void (await signOutOtherDevices()))}
+        >
+          {busyId === 'others' ? 'Signing out' : 'Sign out other devices'}
         </button>
       </div>
     </ModalDialog>

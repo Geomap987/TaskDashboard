@@ -86,6 +86,36 @@ export async function signOut(): Promise<void> {
   await request<void>('/api/auth/logout', { method: 'POST' })
 }
 
+export interface DeviceSession {
+  id: string
+  deviceLabel: string
+  createdAt: number
+  lastSeenAt: number
+  expiresAt: number
+  current: boolean
+}
+
+export async function listDeviceSessions(): Promise<DeviceSession[]> {
+  return (await request<{ sessions: DeviceSession[] }>('/api/auth/sessions'))
+    .sessions
+}
+
+export async function revokeDeviceSession(sessionId: string): Promise<void> {
+  await request<void>(
+    '/api/auth/sessions/' + encodeURIComponent(sessionId),
+    { method: 'DELETE' },
+  )
+}
+
+export async function signOutOtherDevices(): Promise<number> {
+  return (
+    await request<{ revokedCount: number }>(
+      '/api/auth/sessions/revoke-others',
+      { method: 'POST' },
+    )
+  ).revokedCount
+}
+
 export async function getBoard(): Promise<FamilyBoard> {
   return (await request<BoardPayload>('/api/board')).board
 }

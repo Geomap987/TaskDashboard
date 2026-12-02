@@ -74,3 +74,53 @@ export function getTaskMoveTarget(
 
   return { targetColumnId: targetColumn.id, targetIndex }
 }
+
+/** Short relative phrase such as "Just now" or "5 minutes ago". */
+export function formatLastActive(timestamp: number, now: number): string {
+  const seconds = Math.max(0, Math.floor((now - timestamp) / 1_000))
+  if (seconds < 60) return 'Just now'
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return minutes + (minutes === 1 ? ' minute ago' : ' minutes ago')
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return hours + (hours === 1 ? ' hour ago' : ' hours ago')
+  const days = Math.floor(hours / 24)
+  return days + (days === 1 ? ' day ago' : ' days ago')
+}
+
+/**
+ * Predicts the board after a move so the interface can respond immediately.
+ * Positions are renumbered 0..n-1 per column, matching the server invariant.
+ * The server stays authoritative: its response replaces this prediction.
+ */
+export function applyTaskMove(
+  board: FamilyBoard,
+  taskId: string,
+  target: TaskMoveTarget,
+): FamilyBoard {
+  const moving = board.columns
+    .flatMap((column) => column.tasks)
+    .find((task) => task.id === taskId)
+  if (moving === undefined) return board
+  if (!board.columns.some((column) => column.id === target.targetColumnId)) {
+    return board
+  }
+
+  return {
+    ...board,
+    columns: board.columns.map((column) => {
+      const remaining = column.tasks.filter((task) => task.id !== taskId)
+      const nextTasks =
+        column.id === target.targetColumnId
+          ? [
+              ...remaining.slice(0, target.targetIndex),
+              moving,
+              ...remaining.slice(target.targetIndex),
+            ]
+          : remaining
+      return {
+        ...column,
+        tasks: nextTasks.map((task, position) => ({ ...task, position })),
+      }
+    }),
+  }
+}

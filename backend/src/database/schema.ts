@@ -119,11 +119,18 @@ export const sessions = sqliteTable(
     tokenHash: blob("token_hash", { mode: "buffer" }).primaryKey(),
     createdAt: integer("created_at").notNull(),
     expiresAt: integer("expires_at").notNull(),
+    deviceLabel: text("device_label").notNull().default("Unknown device"),
+    lastSeenAt: integer("last_seen_at").notNull().default(0),
   },
   (table) => [
     check("sessions_token_hash_length_check", sql`length(${table.tokenHash}) = 32`),
     check("sessions_created_at_check", sql`${table.createdAt} > 0`),
     check("sessions_expiration_check", sql`${table.expiresAt} > ${table.createdAt}`),
+    check(
+      "sessions_device_label_check",
+      sql`length(${table.deviceLabel}) BETWEEN 1 AND 80`,
+    ),
+    check("sessions_last_seen_at_check", sql`${table.lastSeenAt} >= 0`),
     index("sessions_expires_at_index").on(table.expiresAt),
   ],
 )

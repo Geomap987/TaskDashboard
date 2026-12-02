@@ -280,6 +280,20 @@
           "type": "INTEGER",
           "nullable": false,
           "constraints": ["value is greater than created_at"]
+        },
+        {
+          "name": "device_label",
+          "type": "TEXT",
+          "nullable": false,
+          "default": "Unknown device",
+          "constraints": ["length is between 1 and 80 characters"]
+        },
+        {
+          "name": "last_seen_at",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": 0,
+          "constraints": ["value is at least 0"]
         }
       ],
       "indexes": [

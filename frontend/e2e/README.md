@@ -13,7 +13,7 @@ standard test run.
 
 ### Desktop board tests
 
-The tests in `auth.spec.ts`, `board.spec.ts`, and `live-updates.spec.ts` verify
+The tests in `auth.spec.ts`, `board.spec.ts`, `devices.spec.ts`, and `live-updates.spec.ts` verify
 that:
 
 1. An incorrect shared access code is rejected, a correct code creates a
@@ -33,6 +33,11 @@ that:
 9. Accepted changes remain after refresh because they are stored in SQLite.
 10. A committed change appears in a second signed-in browser without refresh,
     and that browser catches up after temporarily going offline.
+11. Several browsers can be signed in with the one shared code; the Devices
+    dialog lists them, can sign one out or all others out, and a signed-out
+    browser that is viewing the board returns to the sign-in screen.
+12. A moved task appears in its new column at once, and returns to its old
+    column with an error notice if the server refuses the move.
 
 Tests use the shared code `family test access code` only with the disposable
 test database. They never use a development or production database.
@@ -47,6 +52,8 @@ The test in `mobile.spec.ts` uses Pixel 7 emulation and verifies that:
 - The board scrolls horizontally.
 - Drag handles use the touch-action setting required for touch dragging.
 - Primary task controls meet the intended minimum touch-target height.
+- The top bar and the Devices dialog fit the phone screen without horizontal
+  overflow, and their controls are at least 44 pixels in size.
 
 The mobile test checks the touch drag configuration but does not simulate a
 complete touch drag between columns. Cross-column dragging is exercised by the

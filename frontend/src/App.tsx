@@ -26,10 +26,16 @@ import {
   signOut,
   subscribeToBoardEvents,
 } from './api'
-import { getTaskMoveTarget, type BoardTask, type FamilyBoard } from './board'
+import {
+  applyTaskMove,
+  getTaskMoveTarget,
+  type BoardTask,
+  type FamilyBoard,
+} from './board'
 import { KanbanColumn, TaskPreview } from './board-view'
 import {
   ConfirmDialog,
+  DevicesDialog,
   MoveTaskDialog,
   TaskDialog,
   type TaskDialogState,
@@ -74,6 +80,7 @@ function App() {
   const [taskDialog, setTaskDialog] = useState<TaskDialogState | null>(null)
   const [taskToDelete, setTaskToDelete] = useState<SelectedTask | null>(null)
   const [taskToMove, setTaskToMove] = useState<SelectedTask | null>(null)
+  const [showDevices, setShowDevices] = useState(false)
   const boardVersionRef = useRef<number | null>(null)
 
   const sensors = useSensors(
@@ -210,6 +217,14 @@ function App() {
     }
   }, [authState, boardReady])
 
+  // Informational notices (for example "board changed elsewhere") fade away on
+  // their own; errors stay until dismissed so they cannot be missed.
+  useEffect(() => {
+    if (notice?.kind !== 'info') return
+    const timer = window.setTimeout(() => setNotice(null), 8_000)
+    return () => window.clearTimeout(timer)
+  }, [notice])
+
   const totalTasks = useMemo(
     () =>
       board?.columns.reduce(
@@ -239,6 +254,7 @@ function App() {
     setTaskDialog(null)
     setTaskToDelete(null)
     setTaskToMove(null)
+    setShowDevices(false)
   }
 
   async function handleSignIn(accessCode: string): Promise<string | undefined> {
@@ -271,11 +287,16 @@ function App() {
 
   async function runMutation(
     operation: (expectedVersion: number) => Promise<FamilyBoard>,
+    predict?: (current: FamilyBoard) => FamilyBoard,
   ): Promise<string | undefined> {
     if (board === null || isSaving) return 'Please wait for the current change.'
 
+    const previousBoard = board
     setIsSaving(true)
     setNotice(null)
+    // Show the expected result at once. The version ref is left alone, so the
+    // write still carries the last server-confirmed version.
+    if (predict !== undefined) setBoard(predict(board))
     try {
       storeBoard(await operation(board.version))
       return undefined
@@ -305,6 +326,8 @@ function App() {
         }
       }
 
+      // The server refused or could not be reached: undo the prediction.
+      if (predict !== undefined) setBoard(previousBoard)
       const message = errorMessage(error)
       setNotice({ kind: 'error', message })
       return message
@@ -332,8 +355,9 @@ function App() {
     )
     if (target === undefined) return
 
-    await runMutation((expectedVersion) =>
-      moveTask(taskId, { expectedVersion, ...target }),
+    await runMutation(
+      (expectedVersion) => moveTask(taskId, { expectedVersion, ...target }),
+      (current) => applyTaskMove(current, taskId, target),
     )
   }
 
@@ -397,12 +421,14 @@ function App() {
     )
     if (targetColumn === undefined) return 'The selected column is unavailable.'
 
-    const error = await runMutation((expectedVersion) =>
-      moveTask(taskToMove.task.id, {
-        expectedVersion,
-        targetColumnId,
-        targetIndex: targetColumn.tasks.length,
-      }),
+    const moveTarget = {
+      targetColumnId,
+      targetIndex: targetColumn.tasks.length,
+    }
+    const error = await runMutation(
+      (expectedVersion) =>
+        moveTask(taskToMove.task.id, { expectedVersion, ...moveTarget }),
+      (current) => applyTaskMove(current, taskToMove.task.id, moveTarget),
     )
     if (error === undefined) setTaskToMove(null)
     return error
@@ -448,6 +474,7 @@ function App() {
     <div className="app-shell dashboard-shell" aria-busy={isSaving}>
       <Topbar
         onSignOut={() => void handleSignOut()}
+        onShowDevices={() => setShowDevices(true)}
         isSigningOut={isSigningOut}
       />
 
@@ -515,6 +542,15 @@ function App() {
           </DndContext>
         </div>
       </main>
+
+      {showDevices ? (
+        <DevicesDialog
+          onClose={() => setShowDevices(false)}
+          onSessionEnded={() =>
+            endSession('Your session ended. Enter the family access code again.')
+          }
+        />
+      ) : null}
 
       {taskDialog ? (
         <TaskDialog

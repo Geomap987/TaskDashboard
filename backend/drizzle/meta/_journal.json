@@ -8,6 +8,13 @@
       "when": 1787210084637,
       "tag": "0000_parallel_zemo",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796192672316,
+      "tag": "0001_even_vanisher",
+      "breakpoints": true
     }
   ]
 }
